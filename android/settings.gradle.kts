@@ -17,6 +17,7 @@ dependencyResolutionManagement {
 rootProject.name = "Relay"
 
 include(":app")
+include(":core:proto")
 include(":feature:discovery")
 include(":feature:transfer")
 include(":feature:capture")
