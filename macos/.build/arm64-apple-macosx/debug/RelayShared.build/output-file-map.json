@@ -1,0 +1,26 @@
+{
+  "": {
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/master.swiftdeps"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/shared/RelayShared/Sources/RelayShared/Models/Device.swift": {
+    "dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/Device.d",
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/Device.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/Device~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/Device.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/Device.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/shared/RelayShared/Sources/RelayShared/Models/relay.pb.swift": {
+    "dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/relay.pb.d",
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/relay.pb.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/relay.pb~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/relay.pb.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/relay.pb.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/shared/RelayShared/Sources/RelayShared/RelayConstants.swift": {
+    "dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/RelayConstants.d",
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/RelayConstants.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/RelayConstants~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/RelayConstants.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/debug/RelayShared.build/RelayConstants.dia"
+  }
+}

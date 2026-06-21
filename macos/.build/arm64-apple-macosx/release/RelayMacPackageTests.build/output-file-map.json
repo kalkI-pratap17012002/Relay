@@ -1,0 +1,13 @@
+{
+  "": {
+    "dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/RelayMacPackageTests.d",
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/RelayMacPackageTests.o",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/master.swiftdeps"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.derived/runner.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/runner.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/runner~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/runner.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/runner.dia"
+  }
+}

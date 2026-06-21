@@ -1,7 +1,7 @@
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.android")
-    id("com.google.protobuf")
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.protobuf)
 }
 
 android {
@@ -18,7 +18,7 @@ android {
 
 protobuf {
     protoc {
-        artifact = "com.google.protobuf:protoc:4.29.3:osx-aarch_64@exe"
+        artifact = "com.google.protobuf:protoc:4.29.3"
     }
     generateProtoTasks {
         all().forEach { task ->
@@ -31,5 +31,5 @@ protobuf {
 }
 
 dependencies {
-    api("com.google.protobuf:protobuf-kotlin-lite:4.29.3")
+    api(libs.protobuf.kotlin.lite)
 }

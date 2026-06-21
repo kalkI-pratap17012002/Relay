@@ -1,0 +1,241 @@
+{
+  "": {
+    "dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayApp.d",
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayApp.o",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/master.swiftdeps"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/App/AppLifecycleManager.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/AppLifecycleManager.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/AppLifecycleManager~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/AppLifecycleManager.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/AppLifecycleManager.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/App/KeyboardShortcuts.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyboardShortcuts.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyboardShortcuts~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyboardShortcuts.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyboardShortcuts.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/App/NotificationManager.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/NotificationManager.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/NotificationManager~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/NotificationManager.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/NotificationManager.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/App/SecurityAudit.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAudit.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAudit~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAudit.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAudit.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Capture/EncodePipeline.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/EncodePipeline.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/EncodePipeline~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/EncodePipeline.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/EncodePipeline.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Capture/H264Encoder.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/H264Encoder.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/H264Encoder~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/H264Encoder.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/H264Encoder.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Capture/ScreenCapture.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ScreenCapture.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ScreenCapture~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ScreenCapture.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ScreenCapture.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Capture/WindowCapture.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WindowCapture.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WindowCapture~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WindowCapture.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WindowCapture.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Cast/CastReceiver.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiver.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiver~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiver.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiver.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Cast/CastSender.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastSender.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastSender~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastSender.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastSender.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Cast/SignalingClient.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SignalingClient.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SignalingClient~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SignalingClient.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SignalingClient.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Cast/WebRTCClient.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WebRTCClient.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WebRTCClient~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WebRTCClient.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/WebRTCClient.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Models/DiscoveryManager.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DiscoveryManager.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DiscoveryManager~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DiscoveryManager.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DiscoveryManager.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Network/BonjourAdvertiser.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourAdvertiser.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourAdvertiser~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourAdvertiser.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourAdvertiser.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Network/BonjourBrowser.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourBrowser.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourBrowser~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourBrowser.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/BonjourBrowser.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/RelayApp.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayApp.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayApp~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayApp.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayApp.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Security/KeyManager.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyManager.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyManager~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyManager.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/KeyManager.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Security/PairingHandshake.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingHandshake.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingHandshake~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingHandshake.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingHandshake.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Security/TrustStore.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustStore.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustStore~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustStore.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustStore.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Subtitles/CueTransport.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CueTransport.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CueTransport~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CueTransport.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CueTransport.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Subtitles/SpeechTranscriber.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SpeechTranscriber.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SpeechTranscriber~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SpeechTranscriber.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SpeechTranscriber.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Subtitles/SubtitleFileLoader.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SubtitleFileLoader.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SubtitleFileLoader~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SubtitleFileLoader.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SubtitleFileLoader.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Transfer/ChunkWriter.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ChunkWriter.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ChunkWriter~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ChunkWriter.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ChunkWriter.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Transfer/ResumeState.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ResumeState.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ResumeState~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ResumeState.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ResumeState.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Transfer/TransferManager.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferManager.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferManager~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferManager.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferManager.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Transfer/TransferModels.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferModels.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferModels~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferModels.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferModels.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/CaptionOverlayView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CaptionOverlayView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CaptionOverlayView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CaptionOverlayView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CaptionOverlayView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/CapturePreviewView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CapturePreviewView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CapturePreviewView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CapturePreviewView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CapturePreviewView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/CastControlView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastControlView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastControlView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastControlView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastControlView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/CastReceiverView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiverView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiverView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiverView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/CastReceiverView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/ContentView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ContentView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ContentView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ContentView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/ContentView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/DeviceListView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DeviceListView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DeviceListView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DeviceListView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/DeviceListView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/PairingSheet.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingSheet.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingSheet~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingSheet.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/PairingSheet.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/RelayMenuBarExtra.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayMenuBarExtra.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayMenuBarExtra~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayMenuBarExtra.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/RelayMenuBarExtra.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/SecurityAuditView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAuditView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAuditView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAuditView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SecurityAuditView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/SettingsView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SettingsView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SettingsView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SettingsView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/SettingsView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/TransferHistoryView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferHistoryView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferHistoryView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferHistoryView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferHistoryView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/TransferProgressView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferProgressView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferProgressView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferProgressView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TransferProgressView.dia"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Sources/RelayApp/Views/TrustedDevicesView.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustedDevicesView.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustedDevicesView~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustedDevicesView.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayApp.build/TrustedDevicesView.dia"
+  }
+}

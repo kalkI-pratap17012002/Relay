@@ -1,0 +1,13 @@
+{
+  "": {
+    "dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayAppTests.build/RelayAppTests.d",
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayAppTests.build/RelayAppTests.o",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayAppTests.build/master.swiftdeps"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/macos/Tests/RelayAppTests/DiscoveryManagerTests.swift": {
+    "object": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayAppTests.build/DiscoveryManagerTests.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayAppTests.build/DiscoveryManagerTests~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayAppTests.build/DiscoveryManagerTests.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayAppTests.build/DiscoveryManagerTests.dia"
+  }
+}

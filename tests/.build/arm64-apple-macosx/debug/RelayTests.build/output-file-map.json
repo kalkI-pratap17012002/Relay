@@ -1,0 +1,12 @@
+{
+  "": {
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/tests/.build/arm64-apple-macosx/debug/RelayTests.build/master.swiftdeps"
+  },
+  "/Users/ayushkumar/Assignments/cross-platform/tests/Sources/RelayTests/main.swift": {
+    "dependencies": "/Users/ayushkumar/Assignments/cross-platform/tests/.build/arm64-apple-macosx/debug/RelayTests.build/main.d",
+    "object": "/Users/ayushkumar/Assignments/cross-platform/tests/.build/arm64-apple-macosx/debug/RelayTests.build/main.swift.o",
+    "swiftmodule": "/Users/ayushkumar/Assignments/cross-platform/tests/.build/arm64-apple-macosx/debug/RelayTests.build/main~partial.swiftmodule",
+    "swift-dependencies": "/Users/ayushkumar/Assignments/cross-platform/tests/.build/arm64-apple-macosx/debug/RelayTests.build/main.swiftdeps",
+    "diagnostics": "/Users/ayushkumar/Assignments/cross-platform/tests/.build/arm64-apple-macosx/debug/RelayTests.build/main.dia"
+  }
+}

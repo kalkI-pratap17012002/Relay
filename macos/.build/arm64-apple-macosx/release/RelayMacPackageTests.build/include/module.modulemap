@@ -1,0 +1,3 @@
+module RelayMacPackageTests {
+    header "/Users/ayushkumar/Assignments/cross-platform/macos/.build/arm64-apple-macosx/release/RelayMacPackageTests.build/include/RelayMacPackageTests-Swift.h"
+}
