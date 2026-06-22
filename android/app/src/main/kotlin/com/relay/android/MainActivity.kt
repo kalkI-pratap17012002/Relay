@@ -23,9 +23,11 @@ import com.relay.android.capture.CaptureService
 import com.relay.android.feature.capture.CaptureConfig
 import com.relay.android.feature.capture.CaptureViewModel
 import com.relay.android.feature.cast.CastViewModel
+import com.relay.android.feature.subtitles.SubtitleFileLoader
 import com.relay.android.ui.DeviceListScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -33,8 +35,38 @@ class MainActivity : ComponentActivity() {
     private val captureViewModel: CaptureViewModel by viewModels()
     private val castViewModel: CastViewModel by viewModels()
 
+    @Inject
+    lateinit var subtitleFileLoader: SubtitleFileLoader
+
     private val requestNearbyWifiPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best-effort */ }
+
+    /** Phase 8: requests RECORD_AUDIO for SpeechRecognizer-backed live captioning, same
+     * best-effort RequestPermission pattern as [requestNearbyWifiPermission] — captioning simply
+     * stays unavailable (SpeechTranscriber.isAvailable()/start() no-op) if denied. */
+    private val requestRecordAudioPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best-effort */ }
+
+    /**
+     * Lets the user pick a local .srt/.vtt file to transmit as pre-timed subtitle cues during an
+     * active cast session, as an alternative to live speech-to-text captioning. Parses the file
+     * with [SubtitleFileLoader] and hands the resulting cues to [CastViewModel.sendPretimedCues],
+     * which schedules sending each cue at its file-authored relative timing.
+     */
+    private val subtitleFilePickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let {
+                contentResolver.openInputStream(it)?.use { stream ->
+                    val cues = subtitleFileLoader.parse(stream)
+                    castViewModel.sendPretimedCues(cues)
+                }
+            }
+        }
+
+    /** Launches the system file picker for SRT/VTT subtitle files. */
+    fun pickSubtitleFile() {
+        subtitleFilePickerLauncher.launch(arrayOf("*/*"))
+    }
 
     /**
      * Receives the result of the system MediaProjection consent dialog. The launcher itself
@@ -89,6 +121,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestNearbyWifiPermission.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
         }
+        requestRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
 
         handleShareIntent(intent)
 

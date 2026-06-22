@@ -14,6 +14,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Phase 8: defensive declaration for SpeechRecognizer-backed live captioning. On most OEMs
+         ACTION_RECOGNIZE_SPEECH is serviced by the system speech-recognition app/service which
+         holds its own RECORD_AUDIO grant, but on-device/offline recognition paths can vary by
+         OEM, so this app requests it directly too (see MainActivity's requestRecordAudioPermission
+         launcher, same RequestPermission pattern as NEARBY_WIFI_DEVICES above). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:name=".RelayApplication"

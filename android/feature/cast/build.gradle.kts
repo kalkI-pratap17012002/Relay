@@ -44,6 +44,11 @@ dependencies {
     implementation(project(":core:proto"))
     implementation(project(":feature:capture"))
     implementation(project(":feature:discovery"))
+    // api (not implementation): CastViewModel.startPretimedCues/SubtitleCueModel cross this
+    // module's public surface (:app passes SubtitleCueModel lists parsed by SubtitleFileLoader
+    // straight into CastViewModel), so feature:subtitles' types must be visible transitively,
+    // same rationale as the webrtc `api` dependency below.
+    api(project(":feature:subtitles"))
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
 

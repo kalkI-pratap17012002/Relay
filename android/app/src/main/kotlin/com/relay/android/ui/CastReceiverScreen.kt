@@ -1,5 +1,6 @@
 package com.relay.android.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,28 +44,39 @@ fun CastReceiverScreen(viewModel: CastViewModel = hiltViewModel()) {
     val remoteTrack by viewModel.remoteVideoTrack.collectAsStateWithLifecycle()
     val eglContext = remember { viewModel.eglBaseContext() }
     var sinkedTrack by remember { mutableStateOf<VideoTrack?>(null) }
+    val captionText by viewModel.currentCaptionText.collectAsStateWithLifecycle()
 
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            SurfaceViewRenderer(context).apply {
-                if (eglContext != null) {
-                    init(eglContext, null)
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context ->
+                SurfaceViewRenderer(context).apply {
+                    if (eglContext != null) {
+                        init(eglContext, null)
+                    }
+                    setMirror(false)
                 }
-                setMirror(false)
-            }
-        },
-        update = { renderer ->
-            if (sinkedTrack !== remoteTrack) {
+            },
+            update = { renderer ->
+                if (sinkedTrack !== remoteTrack) {
+                    sinkedTrack?.removeSink(renderer)
+                    remoteTrack?.addSink(renderer)
+                    sinkedTrack = remoteTrack
+                }
+            },
+            onRelease = { renderer ->
                 sinkedTrack?.removeSink(renderer)
-                remoteTrack?.addSink(renderer)
-                sinkedTrack = remoteTrack
+                sinkedTrack = null
+                renderer.release()
             }
-        },
-        onRelease = { renderer ->
-            sinkedTrack?.removeSink(renderer)
-            sinkedTrack = null
-            renderer.release()
-        }
-    )
+        )
+
+        // Phase 8: live/pre-timed subtitle cues received over the "relay-subtitles" data channel,
+        // decoded by CastViewModel and shown for a simple fixed-duration window (see
+        // CastViewModel.currentCaptionText doc — not frame-accurate sync).
+        CaptionOverlay(
+            currentCueText = captionText,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
 }

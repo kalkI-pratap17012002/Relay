@@ -78,6 +78,7 @@ dependencies {
     implementation(project(":feature:transfer"))
     implementation(project(":feature:capture"))
     implementation(project(":feature:cast"))
+    implementation(project(":feature:subtitles"))
 
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
