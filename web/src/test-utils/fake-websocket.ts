@@ -1,4 +1,4 @@
-type Listener = (event: any) => void
+type Listener = (event: unknown) => void
 
 export class FakeWebSocket {
   static instances: FakeWebSocket[] = []
@@ -46,7 +46,7 @@ export class FakeWebSocket {
     this.dispatch('error', {})
   }
 
-  private dispatch(type: string, event: any) {
+  private dispatch(type: string, event: unknown) {
     for (const fn of this.listeners[type] ?? []) fn(event)
   }
 }

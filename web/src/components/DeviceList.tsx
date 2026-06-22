@@ -8,6 +8,7 @@ const PLATFORM_LABEL: Record<Platform, string> = {
   [Platform.PLATFORM_IOS]: 'iOS',
   [Platform.PLATFORM_ANDROID]: 'Android',
   [Platform.PLATFORM_WEB]: 'Web',
+  [Platform.UNRECOGNIZED]: 'Unknown',
 }
 
 interface Props {

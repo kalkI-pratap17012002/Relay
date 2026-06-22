@@ -80,7 +80,7 @@ export class KeyManager {
     return crypto.subtle.exportKey('spki', publicKey)
   }
 
-  async sign(data: Uint8Array): Promise<ArrayBuffer> {
+  async sign(data: BufferSource): Promise<ArrayBuffer> {
     const { privateKey } = await this.getOrCreateKeyPair()
     return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, data)
   }
