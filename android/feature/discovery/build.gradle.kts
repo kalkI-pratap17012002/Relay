@@ -38,6 +38,7 @@ android {
 dependencies {
     implementation(libs.core.ktx)
     implementation(project(":core:proto"))
+    implementation(project(":core:security"))
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
 

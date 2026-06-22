@@ -18,6 +18,7 @@ rootProject.name = "Relay"
 
 include(":app")
 include(":core:proto")
+include(":core:security")
 include(":feature:discovery")
 include(":feature:transfer")
 include(":feature:capture")

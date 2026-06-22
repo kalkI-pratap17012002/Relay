@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
 
     implementation(project(":core:proto"))
+    implementation(project(":core:security"))
     implementation(project(":feature:discovery"))
 
     implementation(libs.coroutines.core)
