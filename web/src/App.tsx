@@ -1,121 +1,130 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { useEffect, useState } from 'react'
 import './App.css'
+import { Layout } from './components/Layout'
+import { Onboarding } from './components/Onboarding'
+import { DeviceList } from './components/DeviceList'
+import { TransferZone } from './components/TransferZone'
+import { TransferProgress } from './components/TransferProgress'
+import { TransferHistory, type TransferHistoryEntry } from './components/TransferHistory'
+import { CastSender } from './components/CastSender'
+import { SubtitleSettings } from './components/SubtitleSettings'
+import { useTheme } from './app/useTheme'
+import { useKeyboardShortcuts } from './app/useKeyboardShortcuts'
+import { hasSeenOnboarding, markOnboardingSeen } from './app/onboarding-store'
+import { getOrCreateDeviceId } from './app/device-identity'
+import {
+  loadSubtitleSettings,
+  saveSubtitleSettings,
+  type SubtitleSettings as SubtitleSettingsType,
+} from './subtitles/subtitle-settings-store'
+import { SignalingRegistryClient } from './discovery/signaling-registry'
+import { useDevices } from './discovery/useDevices'
+import { Platform, DeviceCapability } from './proto/relay'
+
+type Panel = 'devices' | 'transfer' | 'cast' | 'settings'
+
+function buildSignalingUrl(): string {
+  const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  return `${protocol}://${window.location.host}/registry`
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  useTheme()
+  const [showOnboarding, setShowOnboarding] = useState(() => !hasSeenOnboarding())
+  const [activePanel, setActivePanel] = useState<Panel>('devices')
+  const [pendingFileName, setPendingFileName] = useState<string | null>(null)
+  const [transferHistory] = useState<TransferHistoryEntry[]>([])
+  const [subtitleSettings, setSubtitleSettings] = useState<SubtitleSettingsType>(loadSubtitleSettings)
+
+  const [registryClient] = useState(
+    () =>
+      new SignalingRegistryClient(buildSignalingUrl(), {
+        deviceId: getOrCreateDeviceId(),
+        deviceName: 'This Browser',
+        platform: Platform.PLATFORM_WEB,
+        capabilities: [DeviceCapability.CAPABILITY_TRANSFER, DeviceCapability.CAPABILITY_CAST_RECEIVE],
+        protocolVersion: '1.0.0',
+        port: 0,
+      })
+  )
+  const { devices, connectionState } = useDevices(registryClient)
+
+  useEffect(() => {
+    registryClient.connect()
+    return () => registryClient.disconnect()
+  }, [registryClient])
+
+  useKeyboardShortcuts({
+    escape: () => setActivePanel('devices'),
+  })
+
+  function dismissOnboarding(): void {
+    markOnboardingSeen()
+    setShowOnboarding(false)
+  }
+
+  function handleSubtitleSettingsChange(next: SubtitleSettingsType): void {
+    setSubtitleSettings(next)
+    saveSubtitleSettings(next)
+  }
+
+  if (showOnboarding) {
+    return <Onboarding onDismiss={dismissOnboarding} />
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <Layout
+      sidebar={<DeviceList devices={devices} connectionState={connectionState} />}
+      bottomNav={
+        <>
+          <button type="button" onClick={() => setActivePanel('devices')}>
+            Devices
+          </button>
+          <button type="button" onClick={() => setActivePanel('transfer')}>
+            Transfer
+          </button>
+          <button type="button" onClick={() => setActivePanel('cast')}>
+            Cast
+          </button>
+          <button type="button" onClick={() => setActivePanel('settings')}>
+            Settings
+          </button>
+        </>
+      }
+    >
+      {activePanel === 'devices' && (
+        <p>Select a device from the sidebar, or pick a panel below to transfer or cast.</p>
+      )}
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      {activePanel === 'transfer' && (
+        <div className="panel panel--transfer">
+          <TransferZone onFilesSelected={(files) => setPendingFileName(files[0]?.name ?? null)} />
+          {pendingFileName && (
+            <TransferProgress fileName={pendingFileName} chunksCompleted={0} totalChunks={1} />
+          )}
+          <TransferHistory entries={transferHistory} />
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {activePanel === 'cast' && (
+        <div className="panel panel--cast">
+          <CastSender
+            devices={devices}
+            stream={null}
+            onStart={() => {
+              /* wired once a live signaling server and peer connection are available */
+            }}
+            onStop={() => {}}
+          />
+        </div>
+      )}
+
+      {activePanel === 'settings' && (
+        <div className="panel panel--settings">
+          <SubtitleSettings settings={subtitleSettings} onChange={handleSubtitleSettingsChange} />
+        </div>
+      )}
+    </Layout>
   )
 }
 
