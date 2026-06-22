@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,7 +50,7 @@ class ResumeSimulationTest {
     private fun sha256(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(data)
 
     @Test
-    fun `transfer interrupted midway resumes from last confirmed chunk and completes correctly`() {
+    fun `transfer interrupted midway resumes from last confirmed chunk and completes correctly`() = runTest {
         val transferManager = TransferManager()
         val chunkWriter = ChunkWriter()
         val resumeState = newResumeState()

@@ -1,5 +1,6 @@
 package com.relay.android.feature.transfer
 
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +22,7 @@ class ChunkWriterTest {
     private fun sha256(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(data)
 
     @Test
-    fun `writeChunk with correct hash writes data at the right offset`() {
+    fun `writeChunk with correct hash writes data at the right offset`() = runTest {
         val writer = ChunkWriter()
         val tempFile = newTempFile()
         val chunkSize = 16
@@ -40,7 +41,7 @@ class ChunkWriterTest {
     }
 
     @Test
-    fun `writeChunk with wrong hash returns false and does not write data`() {
+    fun `writeChunk with wrong hash returns false and does not write data`() = runTest {
         val writer = ChunkWriter()
         val tempFile = newTempFile()
         val chunkSize = 16
@@ -55,7 +56,7 @@ class ChunkWriterTest {
     }
 
     @Test
-    fun `verifyCompleteFile returns true for matching hash and false for mismatched hash`() {
+    fun `verifyCompleteFile returns true for matching hash and false for mismatched hash`() = runTest {
         val writer = ChunkWriter()
         val tempFile = newTempFile()
         val content = Random(3).nextBytes(1024)
@@ -68,7 +69,7 @@ class ChunkWriterTest {
     }
 
     @Test
-    fun `writing chunks out of order assembles correct final file`() {
+    fun `writing chunks out of order assembles correct final file`() = runTest {
         val writer = ChunkWriter()
         val tempFile = newTempFile()
         val chunkSize = 16

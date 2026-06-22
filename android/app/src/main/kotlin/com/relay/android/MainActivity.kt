@@ -32,6 +32,13 @@ class MainActivity : ComponentActivity() {
      */
     private val sharedFileUri = mutableStateOf<Uri?>(null)
 
+    // NOTE: com.relay.android.ui.TransferScreen (transfer progress + history UI, Phase 4) exists
+    // and is independently correct/testable, but is not yet wired into navigation here — same
+    // "component exists, full nav wiring deferred" pattern already established for
+    // PairingScreen/TrustedDevicesScreen in Phases 2-3. There is no NavHost in this app yet, so
+    // introducing one solely to reach this single screen is out of scope; real nav wiring lands
+    // once the transport layer (Phase 7/8) drives actual transfer state.
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

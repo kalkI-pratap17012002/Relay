@@ -10,6 +10,7 @@ import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,7 +26,7 @@ class DownloadsSaverTest {
     }
 
     @Test
-    fun `saveToDownloads calls contentResolver insert with correct display name and mime type`() {
+    fun `saveToDownloads calls contentResolver insert with correct display name and mime type`() = runTest {
         // android.content.ContentValues.put() is a stub that throws "not mocked" under plain JUnit
         // (no Robolectric in this module), so stub the constructed instance's methods directly.
         mockkConstructor(ContentValues::class)
@@ -54,7 +55,7 @@ class DownloadsSaverTest {
     }
 
     @Test
-    fun `saveToDownloads returns null when insert fails`() {
+    fun `saveToDownloads returns null when insert fails`() = runTest {
         mockkConstructor(ContentValues::class)
         every { anyConstructed<ContentValues>().put(any<String>(), any<String>()) } returns Unit
 

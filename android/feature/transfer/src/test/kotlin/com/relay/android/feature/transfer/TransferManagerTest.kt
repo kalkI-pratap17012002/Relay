@@ -1,5 +1,6 @@
 package com.relay.android.feature.transfer
 
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,7 +40,7 @@ class TransferManagerTest {
     }
 
     @Test
-    fun `buildManifest produces correct total_chunks, file_size, and file_hash`() {
+    fun `buildManifest produces correct total_chunks, file_size, and file_hash`() = runTest {
         val manager = TransferManager()
         val sizeBytes = (2.5 * CHUNK_SIZE).toInt()
         val file = tempFileWithContent(sizeBytes)
@@ -60,7 +61,7 @@ class TransferManagerTest {
     }
 
     @Test
-    fun `buildManifest handles file smaller than one chunk`() {
+    fun `buildManifest handles file smaller than one chunk`() = runTest {
         val manager = TransferManager()
         val file = tempFileWithContent(1234)
 
@@ -72,7 +73,7 @@ class TransferManagerTest {
     }
 
     @Test
-    fun `readChunk returns correct bytes for first chunk`() {
+    fun `readChunk returns correct bytes for first chunk`() = runTest {
         val manager = TransferManager()
         val sizeBytes = (2.5 * CHUNK_SIZE).toInt()
         val file = tempFileWithContent(sizeBytes)
@@ -85,7 +86,7 @@ class TransferManagerTest {
     }
 
     @Test
-    fun `readChunk returns correct bytes for middle chunk`() {
+    fun `readChunk returns correct bytes for middle chunk`() = runTest {
         val manager = TransferManager()
         val sizeBytes = (2.5 * CHUNK_SIZE).toInt()
         val file = tempFileWithContent(sizeBytes)
@@ -98,7 +99,7 @@ class TransferManagerTest {
     }
 
     @Test
-    fun `readChunk returns correct shorter bytes for final chunk`() {
+    fun `readChunk returns correct shorter bytes for final chunk`() = runTest {
         val manager = TransferManager()
         val sizeBytes = (2.5 * CHUNK_SIZE).toInt()
         val file = tempFileWithContent(sizeBytes)
