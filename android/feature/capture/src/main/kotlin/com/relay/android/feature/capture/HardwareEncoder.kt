@@ -120,12 +120,23 @@ class HardwareEncoder @Inject constructor() {
 
     fun stop() {
         running = false
-        try {
-            outputThread?.join(OUTPUT_THREAD_JOIN_TIMEOUT_MS)
-        } catch (e: InterruptedException) {
-            Log.w(TAG, "Interrupted while waiting for encoder output thread to finish", e)
-        }
+        val thread = outputThread
         outputThread = null
+        if (thread != null) {
+            try {
+                thread.join(OUTPUT_THREAD_JOIN_TIMEOUT_MS)
+            } catch (e: InterruptedException) {
+                Log.w(TAG, "Interrupted while waiting for encoder output thread to finish", e)
+            }
+            if (thread.isAlive) {
+                // Output thread may still be inside dequeueOutputBuffer()/getOutputBuffer() —
+                // releasing the codec out from under it would be a use-after-release race.
+                // Skip the release; this leaks the codec in this rare case, which is safer
+                // than crashing.
+                Log.w(TAG, "Output thread did not terminate within timeout — skipping codec release to avoid use-after-release race")
+                return
+            }
+        }
         try {
             codec?.stop()
             codec?.release()
@@ -144,10 +155,16 @@ class HardwareEncoder @Inject constructor() {
                     if (outIndex >= 0) {
                         val outBuffer: ByteBuffer? = mc.getOutputBuffer(outIndex)
                         if (outBuffer != null && bufferInfo.size > 0) {
+                            // Per-frame allocation tradeoff: a fresh ByteArray is allocated for every
+                            // encoded frame rather than reusing a pooled buffer, trading some GC
+                            // pressure for simplicity (no buffer-lifecycle/ownership bookkeeping).
                             val data = ByteArray(bufferInfo.size)
                             outBuffer.position(bufferInfo.offset)
                             outBuffer.get(data, 0, bufferInfo.size)
                             val isKeyFrame = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
+                            // Callers (e.g. MediaProjectionCapture) typically re-post this onto their
+                            // own handler queue with bgHandler.post { ... } — there is no backpressure
+                            // on that queue today, so a slow consumer can let posted work pile up.
                             onEncodedFrame?.invoke(EncodedFrame(data, bufferInfo.presentationTimeUs, isKeyFrame))
                         }
                         mc.releaseOutputBuffer(outIndex, false)
