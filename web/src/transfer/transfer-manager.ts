@@ -134,12 +134,13 @@ export function receiveFile(
 
       if (tag === MessageTag.Chunk && manifest) {
         const chunk = TransferChunk.decode(payload)
-        const expectedHash = await hashChunk(chunk.data)
+        const chunkData = new Uint8Array(chunk.data)
+        const expectedHash = await hashChunk(chunkData)
         if (!bytesEqual(expectedHash, chunk.chunkHashSha256)) {
           reject(new Error(`chunk ${chunk.chunkIndex} failed hash verification`))
           return
         }
-        chunks.set(chunk.chunkIndex, chunk.data)
+        chunks.set(chunk.chunkIndex, chunkData)
         channel.send(
           encodeTagged(
             MessageTag.Ack,
@@ -156,14 +157,14 @@ export function receiveFile(
         })
 
         if (chunks.size === manifest.totalChunks) {
-          const ordered: Uint8Array[] = []
+          const ordered: BlobPart[] = []
           for (let i = 0; i < manifest.totalChunks; i++) {
             const part = chunks.get(i)
             if (!part) {
               reject(new Error(`missing chunk ${i} at completion`))
               return
             }
-            ordered.push(part)
+            ordered.push(new Uint8Array(part))
           }
           const blob = new Blob(ordered)
           const wholeFileHash = await hashFile(blob)
