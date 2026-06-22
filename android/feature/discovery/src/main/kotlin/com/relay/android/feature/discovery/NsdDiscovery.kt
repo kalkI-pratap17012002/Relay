@@ -8,7 +8,7 @@ import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.nio.charset.Charset
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,7 +27,8 @@ class NsdDiscovery @Inject constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var registrationListener: NsdManager.RegistrationListener? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
-    private val deviceMap = mutableMapOf<String, DiscoveredDevice>()
+    private var pendingRetry: Runnable? = null
+    private val deviceMap = ConcurrentHashMap<String, DiscoveredDevice>()
 
     fun startAdvertising(port: Int) {
         if (registrationListener != null) return
@@ -75,6 +76,10 @@ class NsdDiscovery @Inject constructor(
     }
 
     fun startDiscovery() {
+        mainHandler.post { startDiscoveryInternal() }
+    }
+
+    private fun startDiscoveryInternal() {
         if (discoveryListener != null) return
 
         val listener = object : NsdManager.DiscoveryListener {
@@ -90,7 +95,7 @@ class NsdDiscovery @Inject constructor(
             override fun onServiceLost(info: NsdServiceInfo) {
                 Log.d(TAG, "Service lost: ${info.serviceName}")
                 deviceMap.remove(info.serviceName)
-                _devices.value = deviceMap.values.toList()
+                _devices.value = deviceMap.values.sortedBy { it.deviceName }
             }
 
             override fun onDiscoveryStopped(serviceType: String) {
@@ -100,13 +105,14 @@ class NsdDiscovery @Inject constructor(
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
                 Log.e(TAG, "Start discovery failed: $errorCode")
                 discoveryListener = null
-                mainHandler.postDelayed({ startDiscovery() }, RETRY_DELAY_MS)
+                val retryRunnable = Runnable { startDiscovery() }
+                pendingRetry = retryRunnable
+                mainHandler.postDelayed(retryRunnable, RETRY_DELAY_MS)
             }
 
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                Log.e(TAG, "Stop discovery failed: $errorCode")
+                Log.w(TAG, "stopServiceDiscovery failed with code $errorCode — assuming discovery may still be active")
                 discoveryListener = null
-                mainHandler.postDelayed({ startDiscovery() }, RETRY_DELAY_MS)
             }
         }
         discoveryListener = listener
@@ -114,6 +120,9 @@ class NsdDiscovery @Inject constructor(
     }
 
     fun stopDiscovery() {
+        pendingRetry?.let { mainHandler.removeCallbacks(it) }
+        pendingRetry = null
+
         val listener = discoveryListener ?: return
         // Dispatch via the main handler to avoid the known NsdManager deadlock when
         // stopServiceDiscovery is invoked directly from within a discovery callback.
@@ -128,8 +137,18 @@ class NsdDiscovery @Inject constructor(
     }
 
     fun refresh() {
-        stopDiscovery()
-        startDiscovery()
+        mainHandler.post {
+            val oldListener = discoveryListener
+            if (oldListener != null) {
+                try {
+                    nsdManager.stopServiceDiscovery(oldListener)
+                } catch (e: IllegalArgumentException) {
+                    Log.w(TAG, "stopServiceDiscovery failed during refresh", e)
+                }
+                discoveryListener = null
+            }
+            startDiscoveryInternal()
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -147,9 +166,9 @@ class NsdDiscovery @Inject constructor(
                 }
 
                 val attributes = info.attributes
-                val deviceName = attributes["deviceName"]?.toString(Charset.defaultCharset())
+                val deviceName = attributes["deviceName"]?.toString(Charsets.UTF_8)
                     ?: deviceId
-                val platformStr = attributes["platform"]?.toString(Charset.defaultCharset())
+                val platformStr = attributes["platform"]?.toString(Charsets.UTF_8)
                 val platform = platformFromString(platformStr)
 
                 val device = DiscoveredDevice(
@@ -160,7 +179,7 @@ class NsdDiscovery @Inject constructor(
                     port = info.port
                 )
                 deviceMap[deviceId] = device
-                _devices.value = deviceMap.values.toList()
+                _devices.value = deviceMap.values.sortedBy { it.deviceName }
             }
         }
         nsdManager.resolveService(serviceInfo, resolveListener)

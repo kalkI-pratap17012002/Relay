@@ -58,7 +58,7 @@ fun DeviceListScreen(viewModel: DeviceListViewModel = hiltViewModel()) {
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-                items(devices) { device ->
+                items(devices, key = { it.deviceId }) { device ->
                     DeviceRow(device)
                 }
             }
