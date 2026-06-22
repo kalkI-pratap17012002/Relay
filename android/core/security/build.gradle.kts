@@ -33,6 +33,12 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // See app/build.gradle.kts for why this is disabled (lintVitalAnalyzeRelease crash in this
+    // AGP/Kotlin toolchain combination, not a real LiveData usage issue in this module).
+    lint {
+        disable += "NullSafeMutableLiveData"
+    }
 }
 
 dependencies {

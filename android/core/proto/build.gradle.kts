@@ -8,6 +8,11 @@ android {
     namespace = "com.relay.android.core.proto"
     compileSdk = 35
     defaultConfig { minSdk = 29 }
+    // See app/build.gradle.kts for why this is disabled (lintVitalAnalyzeRelease crash in this
+    // AGP/Kotlin toolchain combination, not a real LiveData usage issue in this module).
+    lint {
+        disable += "NullSafeMutableLiveData"
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
