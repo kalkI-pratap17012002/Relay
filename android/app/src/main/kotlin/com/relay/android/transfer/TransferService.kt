@@ -1,24 +1,27 @@
 package com.relay.android.transfer
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.relay.android.notifications.RelayNotificationChannels
 import dagger.hilt.android.AndroidEntryPoint
 
-private const val CHANNEL_ID = "relay_transfers"
+private val CHANNEL_ID = RelayNotificationChannels.TRANSFERS
 private const val NOTIFICATION_ID = 1001
 
 @AndroidEntryPoint
 class TransferService : Service() {
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        // RelayApplication.onCreate() already registers this channel; this call is harmless
+        // defense-in-depth (createNotificationChannel(s) is idempotent) for the case this
+        // service starts in a context where Application.onCreate() didn't run first (e.g. some
+        // test harnesses), see RelayNotificationChannels' class doc.
+        RelayNotificationChannels.registerAll(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -42,13 +45,6 @@ class TransferService : Service() {
             .setProgress(100, progress, false)
             .setOngoing(true)
             .build()
-    }
-
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "File Transfers", NotificationManager.IMPORTANCE_LOW)
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-        }
     }
 
     companion object {

@@ -66,6 +66,8 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
+    implementation(libs.compose.material3.windowsizeclass)
+    implementation(libs.androidx.window)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

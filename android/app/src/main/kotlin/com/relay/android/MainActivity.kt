@@ -13,12 +13,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +34,12 @@ import com.relay.android.feature.capture.CaptureViewModel
 import com.relay.android.feature.cast.CastViewModel
 import com.relay.android.feature.discovery.DeviceRegistry
 import com.relay.android.feature.subtitles.SubtitleFileLoader
+import com.relay.android.tile.CastTileService
 import com.relay.android.ui.CastReceiverScreen
 import com.relay.android.ui.CastScreen
 import com.relay.android.ui.DeviceListScreen
+import com.relay.android.ui.isExpandedLayout
+import com.relay.android.ui.theme.RelayTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -150,6 +156,7 @@ class MainActivity : ComponentActivity() {
     // introducing one solely to reach this single screen is out of scope; real nav wiring lands
     // once the transport layer (Phase 7/8) drives actual transfer state.
 
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -159,6 +166,7 @@ class MainActivity : ComponentActivity() {
         }
 
         handleShareIntent(intent)
+        handleTileActionIntent(intent)
 
         // Stop the foreground CaptureService once capture is no longer active (system-stopped,
         // user-stopped, denied, or errored). CaptureScreen/CaptureViewModel drive the
@@ -175,36 +183,85 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            MaterialTheme {
+            val windowSizeClass = calculateWindowSizeClass(this)
+
+            RelayTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    when (currentScreen) {
-                        Screen.DEVICES -> DeviceListScreen(
-                            onNavigateToCast = { currentScreen = Screen.CAST }
-                        )
-                        Screen.CAST -> CastScreen(
-                            localDeviceId = deviceRegistry.localDeviceId,
-                            frameWidth = resources.displayMetrics.widthPixels,
-                            frameHeight = resources.displayMetrics.heightPixels,
-                            onNavigateBack = { currentScreen = Screen.DEVICES },
-                            onNavigateToReceiver = { currentScreen = Screen.CAST_RECEIVER },
-                            onPickSubtitleFile = { pickSubtitleFile() },
-                            onRequestRecordAudio = { requestRecordAudioWithRationale() }
-                        )
-                        Screen.CAST_RECEIVER -> {
-                            // Start the WebRTC receiver session when this screen enters
-                            // composition, and tear it down (signaling connection, peer
-                            // connection, data channel) when it leaves composition for ANY
-                            // reason — back to CAST via onNavigateBack, or any future
-                            // navigation path that removes CAST_RECEIVER from the tree.
-                            DisposableEffect(Unit) {
-                                castViewModel.startListening(deviceRegistry.localDeviceId)
-                                onDispose {
-                                    castViewModel.stopListening()
+                    if (isExpandedLayout(windowSizeClass)) {
+                        // Tablet/foldable/large-screen layout: device list and the current
+                        // cast-related screen shown side by side, instead of the phone's
+                        // single-screen-at-a-time switcher below. Kept intentionally minimal —
+                        // reuses the exact same screen composables, no new screen content.
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                DeviceListScreen(onNavigateToCast = { currentScreen = Screen.CAST })
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                when (currentScreen) {
+                                    Screen.CAST -> CastScreen(
+                                        localDeviceId = deviceRegistry.localDeviceId,
+                                        frameWidth = resources.displayMetrics.widthPixels,
+                                        frameHeight = resources.displayMetrics.heightPixels,
+                                        onNavigateBack = { currentScreen = Screen.DEVICES },
+                                        onNavigateToReceiver = { currentScreen = Screen.CAST_RECEIVER },
+                                        onPickSubtitleFile = { pickSubtitleFile() },
+                                        onRequestRecordAudio = { requestRecordAudioWithRationale() }
+                                    )
+                                    Screen.CAST_RECEIVER -> {
+                                        DisposableEffect(Unit) {
+                                            castViewModel.startListening(deviceRegistry.localDeviceId)
+                                            onDispose {
+                                                castViewModel.stopListening()
+                                            }
+                                        }
+                                        CastReceiverScreen(
+                                            onNavigateBack = { currentScreen = Screen.CAST }
+                                        )
+                                    }
+                                    Screen.DEVICES -> {
+                                        // Empty-state placeholder prompting device selection — the
+                                        // left pane already shows the device list, so this pane
+                                        // simply waits for the user to tap into Cast.
+                                        Surface(modifier = Modifier.fillMaxSize()) {
+                                            Text(
+                                                text = "Select Cast from the device list to get started",
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                            CastReceiverScreen(
-                                onNavigateBack = { currentScreen = Screen.CAST }
+                        }
+                    } else {
+                        when (currentScreen) {
+                            Screen.DEVICES -> DeviceListScreen(
+                                onNavigateToCast = { currentScreen = Screen.CAST }
                             )
+                            Screen.CAST -> CastScreen(
+                                localDeviceId = deviceRegistry.localDeviceId,
+                                frameWidth = resources.displayMetrics.widthPixels,
+                                frameHeight = resources.displayMetrics.heightPixels,
+                                onNavigateBack = { currentScreen = Screen.DEVICES },
+                                onNavigateToReceiver = { currentScreen = Screen.CAST_RECEIVER },
+                                onPickSubtitleFile = { pickSubtitleFile() },
+                                onRequestRecordAudio = { requestRecordAudioWithRationale() }
+                            )
+                            Screen.CAST_RECEIVER -> {
+                                // Start the WebRTC receiver session when this screen enters
+                                // composition, and tear it down (signaling connection, peer
+                                // connection, data channel) when it leaves composition for ANY
+                                // reason — back to CAST via onNavigateBack, or any future
+                                // navigation path that removes CAST_RECEIVER from the tree.
+                                DisposableEffect(Unit) {
+                                    castViewModel.startListening(deviceRegistry.localDeviceId)
+                                    onDispose {
+                                        castViewModel.stopListening()
+                                    }
+                                }
+                                CastReceiverScreen(
+                                    onNavigateBack = { currentScreen = Screen.CAST }
+                                )
+                            }
                         }
                     }
                 }
@@ -240,6 +297,19 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShareIntent(intent)
+        handleTileActionIntent(intent)
+    }
+
+    /**
+     * Handles the launch intent [CastTileService] sends when the user taps the Quick Settings
+     * tile while not already casting (see CastTileService.onClick's doc — a QS tile cannot
+     * surface the MediaProjection consent dialog itself, only an Activity can). Triggers the
+     * same [requestScreenCapture] flow a manual "Start capturing" button would.
+     */
+    private fun handleTileActionIntent(intent: Intent?) {
+        if (intent?.getStringExtra(CastTileService.EXTRA_ACTION) == CastTileService.ACTION_START_CAPTURE) {
+            requestScreenCapture()
+        }
     }
 
     /**

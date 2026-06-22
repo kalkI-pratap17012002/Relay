@@ -20,6 +20,9 @@
          OEM, so this app requests it directly too (see MainActivity's requestRecordAudioPermission
          launcher, same RequestPermission pattern as NEARBY_WIFI_DEVICES above). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Phase 9: lets the app launch the system "ignore battery optimizations" settings screen
+         for itself (see BatteryOptimizationPrompt / isIgnoringBatteryOptimizations). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:name=".RelayApplication"
@@ -54,6 +57,31 @@
             android:name=".capture.CaptureService"
             android:foregroundServiceType="mediaProjection"
             android:exported="false" />
+
+        <!-- Phase 9: Quick Settings tile to start/stop screen casting. -->
+        <service
+            android:name=".tile.CastTileService"
+            android:icon="@drawable/ic_launcher_background"
+            android:label="Cast Screen"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Phase 9: home screen widget, tap-to-launch shortcut into Relay (see
+             DeviceListWidgetProvider's class doc for the live-device-count scope boundary). -->
+        <receiver
+            android:name=".widget.DeviceListWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/device_list_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

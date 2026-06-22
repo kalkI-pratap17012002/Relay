@@ -50,14 +50,14 @@ fun DeviceListScreen(
                 title = { Text("Relay — Devices") },
                 actions = {
                     IconButton(onClick = onNavigateToCast) {
-                        Icon(Icons.Default.Cast, contentDescription = "Cast")
+                        Icon(Icons.Default.Cast, contentDescription = "Go to cast screen")
                     }
                 }
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { viewModel.refresh() }) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh device list")
             }
         }
     ) { padding ->

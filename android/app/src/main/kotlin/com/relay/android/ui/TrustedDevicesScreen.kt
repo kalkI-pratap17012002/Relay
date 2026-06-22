@@ -52,7 +52,7 @@ private fun TrustedDeviceRow(device: TrustedDevice, onRevoke: (String) -> Unit) 
             Text("Paired at ${device.pairedAtMillis}")
         }
         IconButton(onClick = { onRevoke(device.deviceId) }) {
-            Icon(Icons.Default.Delete, contentDescription = "Revoke")
+            Icon(Icons.Default.Delete, contentDescription = "Revoke trust for ${device.deviceName}")
         }
     }
 }

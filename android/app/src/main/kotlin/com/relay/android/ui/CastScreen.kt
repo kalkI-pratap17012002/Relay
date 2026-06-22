@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +56,15 @@ fun CastScreen(
     val devices by deviceListViewModel.devices.collectAsStateWithLifecycle()
     val senderState by castViewModel.senderState.collectAsStateWithLifecycle()
     var selectedDevice by remember { mutableStateOf<DiscoveredDevice?>(null) }
+    val context = LocalContext.current
+    // Shown once per "Start Cast" tap, same conditional-dialog pattern as Phase 8's RECORD_AUDIO
+    // rationale (see MainActivity.showRecordAudioRationale) — only surfaced if the system
+    // reports Relay isn't already exempt from battery optimization.
+    var showBatteryPrompt by remember { mutableStateOf(false) }
+
+    if (showBatteryPrompt) {
+        BatteryOptimizationPrompt(onDismiss = { showBatteryPrompt = false })
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Relay — Cast") }) }
@@ -79,6 +89,9 @@ fun CastScreen(
                 Button(
                     onClick = {
                         val target = selectedDevice ?: return@Button
+                        if (!isIgnoringBatteryOptimizations(context)) {
+                            showBatteryPrompt = true
+                        }
                         castViewModel.startCast(
                             targetDeviceId = target.deviceId,
                             targetHost = target.host,
