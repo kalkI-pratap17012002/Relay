@@ -42,6 +42,10 @@ class WebRtcClient @Inject constructor(
      * internal software/hardware encoder pipeline.
      */
     fun initialize(encoderFactory: VideoEncoderFactory? = null) {
+        if (peerConnectionFactory != null) {
+            Log.w(TAG, "initialize() called while already initialized — closing previous factory first")
+            close()
+        }
         val initOptions = PeerConnectionFactory.InitializationOptions.builder(context)
             .setEnableInternalTracer(true)
             .createInitializationOptions()
@@ -62,6 +66,11 @@ class WebRtcClient @Inject constructor(
         iceServers: List<PeerConnection.IceServer> = defaultIceServers(),
         observer: PeerConnection.Observer
     ): PeerConnection? {
+        peerConnection?.let {
+            Log.w(TAG, "createPeerConnection called with an existing connection still active — closing it first")
+            it.close()
+        }
+        peerConnection = null
         val rtcConfig = PeerConnection.RTCConfiguration(iceServers).apply {
             sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
         }

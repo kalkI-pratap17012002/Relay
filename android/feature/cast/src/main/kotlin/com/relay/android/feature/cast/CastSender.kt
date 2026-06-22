@@ -21,6 +21,14 @@ private const val TAG = "CastSender"
 private const val VIDEO_TRACK_ID = "relay-screen-cast"
 private const val SUBTITLE_DATA_CHANNEL_LABEL = "relay-subtitles"
 
+// THREADING NOTE: PeerConnection.Observer/DataChannel.Observer callbacks fire on WebRTC's
+// internal signaling thread, not the caller's thread. stopCast()/stopListening() are expected
+// to be called from the main thread. There is currently no explicit lock serializing these —
+// MutableStateFlow's CAS protects individual field updates, but a callback racing a concurrent
+// stop() could still observe/mutate a partially-torn-down WebRtcClient. Acceptable for now given
+// this is a single-user local app with no concurrent multi-session use, but worth hardening with
+// the same single-handler-thread pattern used in MediaProjectionCapture if this becomes a problem.
+
 /**
  * Drives the SENDING side of a screen-cast session: takes the local hardware-encoded screen
  * capture stream (from `:feature:capture`'s [HardwareEncoder], Phase 6) and offers it to a remote
@@ -80,8 +88,7 @@ class CastSender @Inject constructor(
 
         val pc = webRtcClient.createPeerConnection(observer = senderObserver())
         if (pc == null) {
-            Log.e(TAG, "Failed to create PeerConnection")
-            _state.value = CastSessionState.Failed("PeerConnection creation failed")
+            failAndCleanup("PeerConnection creation failed")
             return
         }
 
@@ -119,15 +126,45 @@ class CastSender @Inject constructor(
 
         pc.createOffer(object : SdpObserver by noopSdpObserver() {
             override fun onCreateSuccess(sdp: SessionDescription) {
-                pc.setLocalDescription(noopSdpObserver(), sdp)
+                pc.setLocalDescription(sdpObserverFailingTo("setLocalDescription(offer)"), sdp)
                 signalingClient.sendOffer(localDeviceId, targetDeviceId, sdp.description)
             }
 
             override fun onCreateFailure(error: String) {
-                Log.e(TAG, "createOffer failed: $error")
-                _state.value = CastSessionState.Failed(error)
+                failAndCleanup("createOffer failed: $error")
             }
         }, MediaConstraints())
+    }
+
+    /** Tears down every native/transport resource this session holds and transitions to
+     * [CastSessionState.Failed]. Must be the single path any failure (null peer connection,
+     * SDP create/set failure, ICE failure) routes through so a failed attempt never leaks the
+     * peer connection, factory, data channel, or signaling socket and a retry starts clean. */
+    private fun failAndCleanup(reason: String) {
+        Log.e(TAG, "Cast failed: $reason")
+        hardwareEncoder.onCastFrame = null
+        encoderFactory = null
+        subtitleDataChannel?.dispose()
+        subtitleDataChannel = null
+        webRtcClient.close()
+        signalingClient.disconnect()
+        scope?.cancel()
+        scope = null
+        _state.value = CastSessionState.Failed(reason)
+    }
+
+    /** [SdpObserver] for setLocalDescription/setRemoteDescription calls that routes any failure
+     * through [failAndCleanup] instead of silently logging it, so a broken SDP exchange surfaces
+     * to [state] and triggers full resource cleanup rather than leaving the session half-formed. */
+    private fun sdpObserverFailingTo(context: String): SdpObserver = object : SdpObserver {
+        override fun onCreateSuccess(sdp: SessionDescription?) {}
+        override fun onSetSuccess() {}
+        override fun onCreateFailure(error: String?) {
+            failAndCleanup("$context: create failed — $error")
+        }
+        override fun onSetFailure(error: String?) {
+            failAndCleanup("$context: set failed — $error")
+        }
     }
 
     private fun handleSignalingMessage(message: relay.Relay.SignalingMessage) {
@@ -137,7 +174,7 @@ class CastSender @Inject constructor(
                 val sdpMessage = message.sdp
                 if (sdpMessage.type == "answer") {
                     val description = SessionDescription(SessionDescription.Type.ANSWER, sdpMessage.sdp)
-                    pc.setRemoteDescription(noopSdpObserver(), description)
+                    pc.setRemoteDescription(sdpObserverFailingTo("setRemoteDescription(answer)"), description)
                     val target = targetDeviceId
                     if (target != null) {
                         _state.value = CastSessionState.Connected(target)
@@ -162,7 +199,7 @@ class CastSender @Inject constructor(
         override fun onIceConnectionChange(newState: PeerConnection.IceConnectionState) {
             Log.i(TAG, "ICE connection state: $newState")
             if (newState == PeerConnection.IceConnectionState.FAILED) {
-                _state.value = CastSessionState.Failed("ICE connection failed")
+                failAndCleanup("ICE connection failed")
             }
         }
 

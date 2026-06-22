@@ -33,6 +33,16 @@ private const val TAG = "RelayVideoEncoder"
  * carries no dimension metadata — WebRTC's H.264 RTP packetizer does not strictly require correct
  * width/height on every frame (real dimensions live in the SPS NAL unit already present in the
  * encoded bytes), but supplying them keeps `EncodedImage` honest for any consumer that inspects it.
+ *
+ * KNOWN LIMITATION: because encode() never touches the VideoFrame WebRTC hands it, WebRTC's
+ * send-side bandwidth estimation (GCC/transport-cc) and pacing logic — which normally key off
+ * encode() being invoked once per captured frame with real timing — receive no signal about
+ * this encoder's actual cadence or back-pressure. feedEncodedFrame() pushes frames asynchronously
+ * from HardwareEncoder's own thread with no flow control against WebRTC's expected capture cadence.
+ * This is acceptable for an initial integration on a quiet local network, but before validating
+ * behavior under real network congestion, this gap should be revisited — likely by having
+ * setRateAllocation()/the VideoSource's frame-rate hints drive HardwareEncoder's bitrate via the
+ * existing HardwareEncoder.setBitrate() API, closing the loop WebRTC expects.
  */
 class RelayVideoEncoder(
     private val frameWidth: Int,

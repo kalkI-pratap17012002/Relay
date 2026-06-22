@@ -3,13 +3,16 @@ package com.relay.android.ui
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.relay.android.feature.cast.CastViewModel
 import org.webrtc.SurfaceViewRenderer
+import org.webrtc.VideoTrack
 
 /**
  * Renders the RECEIVING side of a screen-cast session: attaches a native [SurfaceViewRenderer] to
@@ -27,11 +30,19 @@ import org.webrtc.SurfaceViewRenderer
  * available) — getting this to compile and structurally wire the real track -> real sink is the
  * bar for this phase; runtime verification is deferred to a real-device pass, same category as
  * every other device-dependent gap already called out across feature/cast.
+ *
+ * Resource lifecycle: the [SurfaceViewRenderer] holds native GL/EGL resources that must be
+ * released exactly once via [SurfaceViewRenderer.release] when the AndroidView leaves
+ * composition ([AndroidView]'s `onRelease`), and the currently-sunk [VideoTrack] must have this
+ * renderer removed as a sink before a different (or no) track takes its place — otherwise the old
+ * track keeps delivering frames to a renderer no one is showing (stale-sink double-delivery) and,
+ * on disposal, the GL surface leaks.
  */
 @Composable
 fun CastReceiverScreen(viewModel: CastViewModel = hiltViewModel()) {
     val remoteTrack by viewModel.remoteVideoTrack.collectAsStateWithLifecycle()
     val eglContext = remember { viewModel.eglBaseContext() }
+    var sinkedTrack by remember { mutableStateOf<VideoTrack?>(null) }
 
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -44,7 +55,16 @@ fun CastReceiverScreen(viewModel: CastViewModel = hiltViewModel()) {
             }
         },
         update = { renderer ->
-            remoteTrack?.addSink(renderer)
+            if (sinkedTrack !== remoteTrack) {
+                sinkedTrack?.removeSink(renderer)
+                remoteTrack?.addSink(renderer)
+                sinkedTrack = remoteTrack
+            }
+        },
+        onRelease = { renderer ->
+            sinkedTrack?.removeSink(renderer)
+            sinkedTrack = null
+            renderer.release()
         }
     )
 }
