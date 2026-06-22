@@ -69,17 +69,23 @@ class TrustStore @Inject constructor(
         return try {
             val array = JSONArray(json)
             (0 until array.length()).mapNotNull { index ->
-                val obj = array.optJSONObject(index) ?: return@mapNotNull null
-                TrustedDevice(
-                    deviceId = obj.getString("deviceId"),
-                    deviceName = obj.getString("deviceName"),
-                    platform = relay.Relay.Platform.forNumber(obj.getInt("platform"))
-                        ?: relay.Relay.Platform.PLATFORM_UNKNOWN,
-                    publicKey = Base64.getDecoder().decode(obj.getString("publicKey")),
-                    pairedAtMillis = obj.getLong("pairedAtMillis")
-                )
+                try {
+                    val obj = array.getJSONObject(index)
+                    TrustedDevice(
+                        deviceId = obj.getString("deviceId"),
+                        deviceName = obj.getString("deviceName"),
+                        platform = relay.Relay.Platform.forNumber(obj.getInt("platform"))
+                            ?: relay.Relay.Platform.PLATFORM_UNKNOWN,
+                        publicKey = Base64.getDecoder().decode(obj.getString("publicKey")),
+                        pairedAtMillis = obj.getLong("pairedAtMillis")
+                    )
+                } catch (e: Exception) {
+                    android.util.Log.w("TrustStore", "Skipping corrupt trusted device record at index $index", e)
+                    null
+                }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.w("TrustStore", "Failed to parse trusted devices JSON array, resetting to empty", e)
             emptyList()
         }
     }

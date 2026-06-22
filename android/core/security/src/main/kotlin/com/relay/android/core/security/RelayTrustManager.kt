@@ -19,6 +19,8 @@ class RelayTrustManager @Inject constructor(
         verifyTrusted(chain)
     }
 
+    // Intentionally empty: this trust manager uses certificate pinning against the local
+    // trust store, not a CA chain — there are no "accepted issuers" in the traditional sense.
     override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
 
     private fun verifyTrusted(chain: Array<out X509Certificate>?) {

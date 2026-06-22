@@ -20,10 +20,18 @@ private const val KEY_ALIAS = "relay_device_identity_key"
 class KeyManager @Inject constructor() {
     private val keyStore: KeyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
 
+    @Volatile
+    private var cachedKeyPair: Pair<PublicKey, PrivateKey>? = null
+
+    @Synchronized
     fun getOrCreateKeyPair(): Pair<PublicKey, PrivateKey> {
+        cachedKeyPair?.let { return it }
+
         val existingEntry = keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.PrivateKeyEntry
         if (existingEntry != null) {
-            return existingEntry.certificate.publicKey to existingEntry.privateKey
+            val result = existingEntry.certificate.publicKey to existingEntry.privateKey
+            cachedKeyPair = result
+            return result
         }
 
         val keyPairGenerator = KeyPairGenerator.getInstance(
@@ -39,7 +47,9 @@ class KeyManager @Inject constructor() {
             .build()
         keyPairGenerator.initialize(parameterSpec)
         val keyPair = keyPairGenerator.generateKeyPair()
-        return keyPair.public to keyPair.private
+        val result = keyPair.public to keyPair.private
+        cachedKeyPair = result
+        return result
     }
 
     fun publicKeyBytes(): ByteArray {
@@ -61,7 +71,8 @@ class KeyManager @Inject constructor() {
             val factory = KeyFactory.getInstance(privateKey.algorithm, KEYSTORE_PROVIDER)
             val keyInfo = factory.getKeySpec(privateKey, KeyInfo::class.java) as KeyInfo
             keyInfo.isInsideSecureHardware
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.w("KeyManager", "Failed to determine hardware-backed status", e)
             false
         }
     }
