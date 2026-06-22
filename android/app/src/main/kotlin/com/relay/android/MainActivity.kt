@@ -1,7 +1,9 @@
 package com.relay.android
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -10,19 +12,58 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import com.relay.android.capture.CaptureService
+import com.relay.android.feature.capture.CaptureConfig
+import com.relay.android.feature.capture.CaptureViewModel
 import com.relay.android.ui.DeviceListScreen
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    private val captureViewModel: CaptureViewModel by viewModels()
+
     private val requestNearbyWifiPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best-effort */ }
+
+    /**
+     * Receives the result of the system MediaProjection consent dialog. The launcher itself
+     * must live on the Activity (ActivityResultContracts require an Activity/Fragment host),
+     * but the resulting (resultCode, data) pair is immediately handed off to CaptureViewModel,
+     * which delegates into the Hilt-provided MediaProjectionCapture singleton — keeping the
+     * Activity a thin entry point rather than holding capture logic itself.
+     */
+    private val mediaProjectionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data
+            if (result.resultCode == Activity.RESULT_OK && data != null) {
+                CaptureService.start(this)
+                val metrics = resources.displayMetrics
+                val config = CaptureConfig(
+                    widthPx = metrics.widthPixels,
+                    heightPx = metrics.heightPixels,
+                    densityDpi = metrics.densityDpi
+                )
+                captureViewModel.startCapture(result.resultCode, data, config)
+            } else {
+                Log.w("MainActivity", "Screen capture permission denied by user")
+                captureViewModel.onPermissionDenied()
+            }
+        }
+
+    /** Launches the system MediaProjection consent dialog. Must be called from the Activity. */
+    fun requestScreenCapture() {
+        val projectionManager = getSystemService(MediaProjectionManager::class.java)
+        mediaProjectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+    }
 
     /**
      * Holds a URI received via the Android share sheet (ACTION_SEND). There is no working
@@ -48,6 +89,20 @@ class MainActivity : ComponentActivity() {
         }
 
         handleShareIntent(intent)
+
+        // Stop the foreground CaptureService once capture is no longer active (system-stopped,
+        // user-stopped, denied, or errored). CaptureScreen/CaptureViewModel drive the
+        // MediaProjection lifecycle itself; this only keeps the foreground-service ref-count in
+        // sync so we don't leave a "Screen capture active" notification stuck after the fact.
+        lifecycleScope.launch {
+            captureViewModel.status.collect { status ->
+                if (status is com.relay.android.feature.capture.CaptureStatus.Stopped ||
+                    status is com.relay.android.feature.capture.CaptureStatus.Error
+                ) {
+                    CaptureService.stop(this@MainActivity)
+                }
+            }
+        }
 
         setContent {
             MaterialTheme {
