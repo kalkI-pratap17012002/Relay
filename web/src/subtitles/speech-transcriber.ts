@@ -17,7 +17,7 @@ interface SpeechGlobalLike {
 }
 
 export function isSpeechRecognitionSupported(
-  globalScope: SpeechGlobalLike = typeof window !== 'undefined' ? window : {}
+  globalScope: SpeechGlobalLike = typeof window !== 'undefined' ? (window as unknown as SpeechGlobalLike) : {}
 ): boolean {
   return Boolean(globalScope.SpeechRecognition ?? globalScope.webkitSpeechRecognition)
 }
