@@ -108,6 +108,49 @@ class MediaProjectionCapture @Inject constructor(
         }
     }
 
+    /**
+     * Call when the screen rotates (or any display-metrics change occurs) while a capture is
+     * active. [VirtualDisplay.resize] updates the display's logical size/density in place, but
+     * the [ImageReader]'s backing [android.view.Surface] has a fixed buffer size that does NOT
+     * automatically follow — so we must build a new ImageReader at the new dimensions and
+     * re-point the VirtualDisplay's surface at it. The MediaProjection token itself is left
+     * untouched: consent remains valid across rotation, and we deliberately avoid tearing down
+     * and recreating the whole pipeline (which would risk a visible gap or a second consent
+     * prompt). No-ops if capture isn't currently active.
+     */
+    fun onConfigurationChanged(newConfig: CaptureConfig) {
+        val display = virtualDisplay ?: return
+        val bgHandler = handler ?: return
+        val oldReader = imageReader ?: return
+
+        Log.i(TAG, "Reconfiguring capture for new dimensions ${newConfig.widthPx}x${newConfig.heightPx}")
+
+        val newReader = ImageReader.newInstance(
+            newConfig.widthPx, newConfig.heightPx, PixelFormat.RGBA_8888, IMAGE_READER_MAX_IMAGES
+        )
+        widthPx = newConfig.widthPx
+        heightPx = newConfig.heightPx
+
+        newReader.setOnImageAvailableListener({ r ->
+            r.acquireLatestImage()?.use { _ ->
+                val newCount = frameCount.incrementAndGet()
+                _status.value = CaptureStatus.Capturing(widthPx, heightPx, newCount, startedAt)
+            }
+        }, bgHandler)
+
+        // Swap the new reader in, repoint the VirtualDisplay's surface, then close the old
+        // reader — in that order, so there's never a moment with no valid surface attached.
+        imageReader = newReader
+        display.resize(newConfig.widthPx, newConfig.heightPx, newConfig.densityDpi)
+        display.surface = newReader.surface
+        oldReader.close()
+
+        val current = _status.value
+        if (current is CaptureStatus.Capturing) {
+            _status.value = current.copy(widthPx = newConfig.widthPx, heightPx = newConfig.heightPx)
+        }
+    }
+
     fun stop() {
         val total = frameCount.get()
         val duration = if (startedAt > 0) System.currentTimeMillis() - startedAt else 0

@@ -32,6 +32,10 @@ import org.junit.Test
  *    ImageReader construction both legitimately call getMediaProjection (the guard does NOT
  *    erroneously suppress retries after a clean failure).
  *  - onPermissionDenied() and stop() status transitions, including stop() after a failed start.
+ *  - onConfigurationChanged()'s no-op guard when virtualDisplay/imageReader are null (i.e. no
+ *    active capture to reconfigure) — the success path that calls VirtualDisplay.resize() is
+ *    subject to the same real-framework-classes limitation as start() and is left to
+ *    instrumented/device testing.
  */
 class MediaProjectionCaptureTest {
 
@@ -119,6 +123,40 @@ class MediaProjectionCaptureTest {
         val status = capture.status.value
         assertTrue(status is CaptureStatus.Stopped)
         assertEquals(0L, (status as CaptureStatus.Stopped).totalFrames)
+    }
+
+    @Test
+    fun `onConfigurationChanged is a safe no-op when not currently capturing`() {
+        // Mirrors the same JVM-test limitation documented above: we can't reach the Capturing
+        // state (with a real VirtualDisplay/ImageReader) without Robolectric or an instrumented
+        // test. What we CAN and do verify here is the rotation-safety contract that matters most
+        // for a capture that was never started (or already stopped/errored) — that
+        // onConfigurationChanged() doesn't throw and leaves status untouched, since both
+        // virtualDisplay and imageReader are null in that state and the method should bail out
+        // early rather than NPE.
+        val projectionManager = mockk<MediaProjectionManager>()
+        val capture = MediaProjectionCapture(projectionManager)
+
+        val statusBefore = capture.status.value
+        capture.onConfigurationChanged(CaptureConfig(widthPx = 1920, heightPx = 1080, densityDpi = 420))
+
+        assertEquals(statusBefore, capture.status.value)
+    }
+
+    @Test
+    fun `onConfigurationChanged after a failed start is still a safe no-op`() {
+        val projectionManager = mockk<MediaProjectionManager>()
+        every { projectionManager.getMediaProjection(any(), any()) } throws RuntimeException("boom")
+        val capture = MediaProjectionCapture(projectionManager)
+        val data = mockk<Intent>(relaxed = true)
+
+        capture.start(1, data, config())
+        assertTrue(capture.status.value is CaptureStatus.Error)
+
+        // cleanup() from the failed start already nulled virtualDisplay/imageReader, so this
+        // must still no-op rather than throw.
+        capture.onConfigurationChanged(CaptureConfig(widthPx = 1920, heightPx = 1080, densityDpi = 420))
+        assertTrue(capture.status.value is CaptureStatus.Error)
     }
 
     @Test

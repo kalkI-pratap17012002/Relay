@@ -25,6 +25,13 @@ class CaptureViewModel @Inject constructor(
 
     fun onPermissionDenied() = capture.onPermissionDenied()
 
+    /**
+     * Routes a post-rotation (or other display-metrics change) configuration into the capture
+     * pipeline so the VirtualDisplay/ImageReader get reconfigured instead of producing
+     * stretched/cropped frames at the stale dimensions captured at start().
+     */
+    fun onConfigurationChanged(config: CaptureConfig) = capture.onConfigurationChanged(config)
+
     fun stopCapture() = capture.stop()
 
     override fun onCleared() {

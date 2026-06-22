@@ -118,6 +118,25 @@ class MainActivity : ComponentActivity() {
         handleShareIntent(intent)
     }
 
+    /**
+     * MainActivity declares android:configChanges="orientation|screenSize|screenLayout" in the
+     * manifest so the Activity (and its capture-pipeline references) survive rotation instead of
+     * being destroyed/recreated. We forward the new display metrics into CaptureViewModel, which
+     * delegates to MediaProjectionCapture.onConfigurationChanged() to reconfigure the
+     * VirtualDisplay/ImageReader at the new dimensions — otherwise mid-capture rotation would
+     * leave stale buffer dimensions (stretched/cropped frames).
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val metrics = resources.displayMetrics
+        val config = CaptureConfig(
+            widthPx = metrics.widthPixels,
+            heightPx = metrics.heightPixels,
+            densityDpi = metrics.densityDpi
+        )
+        captureViewModel.onConfigurationChanged(config)
+    }
+
     private fun handleShareIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND) {
             @Suppress("DEPRECATION")
