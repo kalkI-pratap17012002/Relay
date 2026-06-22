@@ -1,12 +1,15 @@
 package com.relay.android.feature.discovery
 
+enum class ConnectionStatus { DISCOVERED, RESOLVING, AVAILABLE }
+
 data class DiscoveredDevice(
     val deviceId: String,
     val deviceName: String,
     val platform: relay.Relay.Platform,
     val host: String,
     val port: Int,
-    val capabilities: List<relay.Relay.DeviceCapability> = emptyList()
+    val capabilities: List<relay.Relay.DeviceCapability> = emptyList(),
+    val status: ConnectionStatus = ConnectionStatus.AVAILABLE
 )
 
 fun relay.Relay.Platform.displayIcon(): String = when (this) {
