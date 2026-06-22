@@ -5,7 +5,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.webrtc.IceCandidate
@@ -18,6 +20,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "CastReceiver"
+private const val SUBTITLE_DATA_CHANNEL_LABEL = "relay-subtitles"
 
 /**
  * Drives the RECEIVING side of a screen-cast session: listens on [SignalingClient] for an
@@ -41,6 +44,13 @@ class CastReceiver @Inject constructor(
 
     private val _remoteVideoTrack = MutableStateFlow<VideoTrack?>(null)
     val remoteVideoTrack: StateFlow<VideoTrack?> = _remoteVideoTrack
+
+    /** Raw bytes received over the sender-created "relay-subtitles" data channel. Phase 8 will
+     * parse these into actual subtitle cues; this phase only needs the transport wired. */
+    private val _incomingSubtitleBytes = MutableSharedFlow<ByteArray>(extraBufferCapacity = 16)
+    val incomingSubtitleBytes: SharedFlow<ByteArray> = _incomingSubtitleBytes
+
+    private var subtitleDataChannel: org.webrtc.DataChannel? = null
 
     private var scope: CoroutineScope? = null
     private var localDeviceId: String? = null
@@ -145,16 +155,49 @@ class CastReceiver @Inject constructor(
         override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>) {}
         override fun onAddStream(stream: org.webrtc.MediaStream) {}
         override fun onRemoveStream(stream: org.webrtc.MediaStream) {}
-        override fun onDataChannel(channel: org.webrtc.DataChannel) {}
+        override fun onDataChannel(channel: org.webrtc.DataChannel) {
+            if (channel.label() == SUBTITLE_DATA_CHANNEL_LABEL) {
+                subtitleDataChannel = channel
+                channel.registerObserver(object : org.webrtc.DataChannel.Observer {
+                    override fun onBufferedAmountChange(amount: Long) {}
+                    override fun onStateChange() {
+                        Log.i(TAG, "Subtitle data channel state: ${channel.state()}")
+                    }
+                    override fun onMessage(buffer: org.webrtc.DataChannel.Buffer) {
+                        val bytes = ByteArray(buffer.data.remaining())
+                        buffer.data.get(bytes)
+                        _incomingSubtitleBytes.tryEmit(bytes)
+                    }
+                })
+            }
+        }
         override fun onRenegotiationNeeded() {}
     }
 
     fun stopListening() {
+        subtitleDataChannel?.dispose()
+        subtitleDataChannel = null
         webRtcClient.close()
         signalingClient.disconnect()
         scope?.cancel()
         scope = null
         _remoteVideoTrack.value = null
         _state.value = CastSessionState.Disconnected
+    }
+
+    /**
+     * Activity lifecycle hook (spec requirement, Phase 7). Unlike the sender side, the receiver
+     * has no foreground service keeping a render surface alive while backgrounded — if the user
+     * backgrounds the app mid-cast, there's nothing consuming the decoded frames anyway, so it IS
+     * correct to disable the remote video track here to save CPU/battery, and re-enable on resume.
+     */
+    fun onActivityPaused() {
+        remoteVideoTrack.value?.setEnabled(false)
+        Log.i(TAG, "Activity paused — disabled remote video track rendering")
+    }
+
+    fun onActivityResumed() {
+        remoteVideoTrack.value?.setEnabled(true)
+        Log.i(TAG, "Activity resumed — re-enabled remote video track rendering")
     }
 }

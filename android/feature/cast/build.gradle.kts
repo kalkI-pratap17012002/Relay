@@ -52,7 +52,11 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.ktx)
 
     implementation(libs.okhttp)
-    implementation(libs.webrtc)
+    // api (not implementation): :app's CastReceiverScreen needs org.webrtc.SurfaceViewRenderer/
+    // VideoTrack/EglBase.Context directly to host a renderer for CastViewModel.remoteVideoTrack,
+    // so the WebRTC types this module's public API exposes (CastViewModel.remoteVideoTrack,
+    // CastViewModel.eglBaseContext()) must be visible transitively to consumers.
+    api(libs.webrtc)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

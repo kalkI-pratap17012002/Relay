@@ -77,6 +77,14 @@ class WebRtcClient @Inject constructor(
 
     fun currentPeerConnection(): PeerConnection? = peerConnection
 
+    /**
+     * The shared [EglBase.Context] backing this client's [PeerConnectionFactory] decoder/encoder
+     * pipeline. A [org.webrtc.SurfaceViewRenderer] rendering a remote [org.webrtc.VideoTrack] must
+     * be initialized with this same context so the renderer's GL surface shares the EGL context
+     * the decoded frames live in. Null until [initialize] has been called.
+     */
+    fun eglBaseContext(): EglBase.Context? = eglBase?.eglBaseContext
+
     fun close() {
         peerConnection?.close()
         peerConnection = null

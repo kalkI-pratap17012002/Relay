@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import com.relay.android.capture.CaptureService
 import com.relay.android.feature.capture.CaptureConfig
 import com.relay.android.feature.capture.CaptureViewModel
+import com.relay.android.feature.cast.CastViewModel
 import com.relay.android.ui.DeviceListScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val captureViewModel: CaptureViewModel by viewModels()
+    private val castViewModel: CastViewModel by viewModels()
 
     private val requestNearbyWifiPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best-effort */ }
@@ -136,6 +138,25 @@ class MainActivity : ComponentActivity() {
             densityDpi = metrics.densityDpi
         )
         captureViewModel.onConfigurationChanged(config)
+    }
+
+    /**
+     * Lifecycle wiring for the Phase 7 WebRTC cast session (spec requirement: "handle
+     * Android-specific lifecycle: pause/resume cast on activity lifecycle changes"). Delegates to
+     * CastViewModel, which fans out to CastSender/CastReceiver — see their onActivityPaused/
+     * onActivityResumed doc comments for why sender and receiver behave differently here (sender
+     * keeps casting via the Phase 5 foreground service regardless of this Activity's visibility;
+     * receiver disables the remote video track while backgrounded since there's no render
+     * surface consuming it).
+     */
+    override fun onPause() {
+        super.onPause()
+        castViewModel.onActivityPaused()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        castViewModel.onActivityResumed()
     }
 
     private fun handleShareIntent(intent: Intent?) {

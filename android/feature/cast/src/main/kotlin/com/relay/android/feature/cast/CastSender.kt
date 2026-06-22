@@ -19,6 +19,7 @@ import javax.inject.Singleton
 
 private const val TAG = "CastSender"
 private const val VIDEO_TRACK_ID = "relay-screen-cast"
+private const val SUBTITLE_DATA_CHANNEL_LABEL = "relay-subtitles"
 
 /**
  * Drives the SENDING side of a screen-cast session: takes the local hardware-encoded screen
@@ -48,6 +49,14 @@ class CastSender @Inject constructor(
     private var localDeviceId: String? = null
     private var targetDeviceId: String? = null
 
+    /**
+     * Data channel for subtitle cue transport (spec requirement, Phase 7). The cue-generation
+     * logic itself lands in Phase 8 — this phase only needs the channel wired and a way to push
+     * raw bytes over it once cues exist. Created locally (in-band negotiation, not pre-negotiated)
+     * immediately after the PeerConnection is created, same as the video track.
+     */
+    private var subtitleDataChannel: org.webrtc.DataChannel? = null
+
     fun startCast(
         targetDeviceId: String,
         signalingUrl: String,
@@ -75,6 +84,22 @@ class CastSender @Inject constructor(
             _state.value = CastSessionState.Failed("PeerConnection creation failed")
             return
         }
+
+        val dataChannelInit = org.webrtc.DataChannel.Init().apply {
+            ordered = true
+        }
+        subtitleDataChannel = pc.createDataChannel(SUBTITLE_DATA_CHANNEL_LABEL, dataChannelInit)
+        subtitleDataChannel?.registerObserver(object : org.webrtc.DataChannel.Observer {
+            override fun onBufferedAmountChange(amount: Long) {}
+            override fun onStateChange() {
+                Log.i(TAG, "Subtitle data channel state: ${subtitleDataChannel?.state()}")
+            }
+            override fun onMessage(buffer: org.webrtc.DataChannel.Buffer) {
+                // Subtitle cues flow OUT on this channel from the sender side in Phase 8;
+                // inbound messages here would be unexpected for a sender, just log them.
+                Log.d(TAG, "Unexpected inbound message on sender's subtitle channel")
+            }
+        })
 
         val videoSource = webRtcClient.factory()?.createVideoSource(/* isScreencast = */ true)
         if (videoSource != null) {
@@ -156,14 +181,41 @@ class CastSender @Inject constructor(
         override fun onAddTrack(receiver: org.webrtc.RtpReceiver, streams: Array<out org.webrtc.MediaStream>) {}
     }
 
+    /** Sends a subtitle cue's raw bytes over the [subtitleDataChannel]. The cue-generation logic
+     * lives in Phase 8; this is the transport entry point it will call into. No-op if the channel
+     * doesn't exist yet (no active cast) or isn't open. */
+    fun sendSubtitleCueBytes(data: ByteArray) {
+        val buffer = org.webrtc.DataChannel.Buffer(java.nio.ByteBuffer.wrap(data), false)
+        subtitleDataChannel?.send(buffer)
+    }
+
     fun stopCast() {
         hardwareEncoder.onCastFrame = null
         encoderFactory = null
+        subtitleDataChannel?.dispose()
+        subtitleDataChannel = null
         webRtcClient.close()
         signalingClient.disconnect()
         scope?.cancel()
         scope = null
         _state.value = CastSessionState.Disconnected
+    }
+
+    /**
+     * Activity lifecycle hook (spec requirement, Phase 7). For a screen-cast sender, the actual
+     * screen capture/encode pipeline runs through Phase 5's foreground service independent of
+     * whether the casting app's own UI is visible — so pausing the host Activity must NOT disable
+     * the outgoing video track or tear down the peer connection; the whole point of the foreground
+     * service is that casting continues while this app is backgrounded. This hook exists so future
+     * phases have a place to add backgrounded-specific behavior (e.g. reducing bitrate) without
+     * touching MainActivity again.
+     */
+    fun onActivityPaused() {
+        Log.i(TAG, "Activity paused — screen cast continues via foreground service, video track remains enabled")
+    }
+
+    fun onActivityResumed() {
+        Log.i(TAG, "Activity resumed")
     }
 }
 

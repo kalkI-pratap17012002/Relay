@@ -1,0 +1,50 @@
+package com.relay.android.ui
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.relay.android.feature.cast.CastViewModel
+import org.webrtc.SurfaceViewRenderer
+
+/**
+ * Renders the RECEIVING side of a screen-cast session: attaches a native [SurfaceViewRenderer] to
+ * [CastViewModel.remoteVideoTrack] via Compose's [AndroidView] interop, the standard pattern for
+ * hosting a WebRTC video sink in a Compose tree (SurfaceViewRenderer extends SurfaceView, which
+ * AndroidView can manage directly).
+ *
+ * The renderer must be initialized with the same [org.webrtc.EglBase.Context] that
+ * [WebRtcClient][com.relay.android.feature.cast.WebRtcClient]'s PeerConnectionFactory used for
+ * hardware video decode (see [CastViewModel.eglBaseContext]) — using a different/no EGL context
+ * here would either crash or silently fail to render decoded hardware frames.
+ *
+ * Like the rest of this phase's native WebRTC surface, an AndroidView-wrapped SurfaceViewRenderer
+ * cannot be meaningfully exercised in a plain JUnit test (no real Activity/Surface/EGL context
+ * available) — getting this to compile and structurally wire the real track -> real sink is the
+ * bar for this phase; runtime verification is deferred to a real-device pass, same category as
+ * every other device-dependent gap already called out across feature/cast.
+ */
+@Composable
+fun CastReceiverScreen(viewModel: CastViewModel = hiltViewModel()) {
+    val remoteTrack by viewModel.remoteVideoTrack.collectAsStateWithLifecycle()
+    val eglContext = remember { viewModel.eglBaseContext() }
+
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            SurfaceViewRenderer(context).apply {
+                if (eglContext != null) {
+                    init(eglContext, null)
+                }
+                setMirror(false)
+            }
+        },
+        update = { renderer ->
+            remoteTrack?.addSink(renderer)
+        }
+    )
+}
