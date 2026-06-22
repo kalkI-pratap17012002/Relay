@@ -10,13 +10,15 @@ import android.os.Build
  * (TransferService) and "relay_capture" (CaptureService) ad-hoc, each with its own
  * createNotificationChannel() call inside the owning Service.onCreate(). This object
  * consolidates those two channel IDs plus two forward-looking channels the Phase 9 spec calls
- * for ("cast invitations" and "system status") into a single registration point, called once
- * from [com.relay.android.RelayApplication.onCreate].
+ * for ("cast invitations" and "system status") into a single registration point.
  *
- * TransferService/CaptureService still createNotificationChannel() in case a service starts
- * before Application.onCreate() runs (or in unit-test contexts that bypass RelayApplication) —
- * NotificationManager.createNotificationChannel(s) is idempotent (re-creating the same channel ID
- * is a harmless no-op/update), so the duplication is safe defense-in-depth, not a bug.
+ * [registerAll] is called exactly once, from [com.relay.android.RelayApplication.onCreate] —
+ * NOT from TransferService/CaptureService.onCreate(). Application.onCreate() always runs before
+ * any Service.onCreate() in the same process, so the services only need to reference [TRANSFERS]/
+ * [CAPTURE] when building notifications. Duplicating the registration call per-service was
+ * removed: if channel settings (name/importance/description) ever change here, whichever call
+ * site runs first "wins" and locks in those settings, since NotificationChannel updates after
+ * creation are restricted by the OS. A single call site avoids that ambiguity.
  */
 object RelayNotificationChannels {
     const val TRANSFERS = "relay_transfers"

@@ -24,11 +24,19 @@ class CastTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
+        if (!::mediaProjectionCapture.isInitialized) {
+            android.util.Log.w(TAG, "onStartListening fired before Hilt injection completed — skipping tile update")
+            return
+        }
         updateTileState()
     }
 
     override fun onClick() {
         super.onClick()
+        if (!::mediaProjectionCapture.isInitialized) {
+            android.util.Log.w(TAG, "onClick fired before Hilt injection completed — ignoring")
+            return
+        }
         val status = mediaProjectionCapture.status.value
         if (status is CaptureStatus.Capturing) {
             mediaProjectionCapture.stop()
@@ -40,7 +48,7 @@ class CastTileService : TileService() {
             // MainActivity.onCreate/onNewIntent checks for relay_action == "start_capture" and
             // calls its existing requestScreenCapture() to surface the consent dialog immediately.
             val intent = Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 putExtra(EXTRA_ACTION, ACTION_START_CAPTURE)
             }
             val pendingIntent = PendingIntent.getActivity(
@@ -58,6 +66,7 @@ class CastTileService : TileService() {
     }
 
     private fun updateTileState() {
+        if (!::mediaProjectionCapture.isInitialized) return
         val status = mediaProjectionCapture.status.value
         val isCapturing = status is CaptureStatus.Capturing
         qsTile?.apply {
@@ -69,6 +78,7 @@ class CastTileService : TileService() {
     }
 
     companion object {
+        private const val TAG = "CastTileService"
         const val EXTRA_ACTION = "relay_action"
         const val ACTION_START_CAPTURE = "start_capture"
     }

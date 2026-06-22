@@ -35,7 +35,7 @@ class DeviceListWidgetProvider : AppWidgetProvider() {
                 context,
                 0,
                 launchIntent,
-                PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
             appWidgetManager.updateAppWidget(widgetId, views)

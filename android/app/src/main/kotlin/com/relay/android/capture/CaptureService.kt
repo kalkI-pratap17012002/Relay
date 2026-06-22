@@ -22,13 +22,6 @@ private const val NOTIFICATION_ID = 1002
  */
 @AndroidEntryPoint
 class CaptureService : Service() {
-    override fun onCreate() {
-        super.onCreate()
-        // RelayApplication.onCreate() already registers this channel; this call is harmless
-        // defense-in-depth (createNotificationChannel(s) is idempotent), see
-        // RelayNotificationChannels' class doc and TransferService's identical pattern.
-        RelayNotificationChannels.registerAll(this)
-    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, buildNotification())

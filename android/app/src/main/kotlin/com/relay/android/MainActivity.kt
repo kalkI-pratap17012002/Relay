@@ -20,6 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.DisposableEffect
@@ -197,71 +198,38 @@ class MainActivity : ComponentActivity() {
                                 DeviceListScreen(onNavigateToCast = { currentScreen = Screen.CAST })
                             }
                             Box(modifier = Modifier.weight(1f)) {
-                                when (currentScreen) {
-                                    Screen.CAST -> CastScreen(
-                                        localDeviceId = deviceRegistry.localDeviceId,
-                                        frameWidth = resources.displayMetrics.widthPixels,
-                                        frameHeight = resources.displayMetrics.heightPixels,
-                                        onNavigateBack = { currentScreen = Screen.DEVICES },
-                                        onNavigateToReceiver = { currentScreen = Screen.CAST_RECEIVER },
-                                        onPickSubtitleFile = { pickSubtitleFile() },
-                                        onRequestRecordAudio = { requestRecordAudioWithRationale() }
-                                    )
-                                    Screen.CAST_RECEIVER -> {
-                                        DisposableEffect(Unit) {
-                                            castViewModel.startListening(deviceRegistry.localDeviceId)
-                                            onDispose {
-                                                castViewModel.stopListening()
-                                            }
-                                        }
-                                        CastReceiverScreen(
-                                            onNavigateBack = { currentScreen = Screen.CAST }
-                                        )
-                                    }
-                                    Screen.DEVICES -> {
-                                        // Empty-state placeholder prompting device selection — the
-                                        // left pane already shows the device list, so this pane
-                                        // simply waits for the user to tap into Cast.
-                                        Surface(modifier = Modifier.fillMaxSize()) {
-                                            Text(
-                                                text = "Select Cast from the device list to get started",
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        }
-                                    }
-                                }
+                                ScreenContent(
+                                    screen = currentScreen,
+                                    deviceRegistry = deviceRegistry,
+                                    castViewModel = castViewModel,
+                                    frameWidth = resources.displayMetrics.widthPixels,
+                                    frameHeight = resources.displayMetrics.heightPixels,
+                                    onNavigateBack = { currentScreen = Screen.DEVICES },
+                                    onNavigateToReceiver = { currentScreen = Screen.CAST_RECEIVER },
+                                    onNavigateBackFromReceiver = { currentScreen = Screen.CAST },
+                                    onPickSubtitleFile = { pickSubtitleFile() },
+                                    onRequestRecordAudio = { requestRecordAudioWithRationale() }
+                                )
                             }
                         }
                     } else {
-                        when (currentScreen) {
-                            Screen.DEVICES -> DeviceListScreen(
+                        if (currentScreen == Screen.DEVICES) {
+                            DeviceListScreen(
                                 onNavigateToCast = { currentScreen = Screen.CAST }
                             )
-                            Screen.CAST -> CastScreen(
-                                localDeviceId = deviceRegistry.localDeviceId,
+                        } else {
+                            ScreenContent(
+                                screen = currentScreen,
+                                deviceRegistry = deviceRegistry,
+                                castViewModel = castViewModel,
                                 frameWidth = resources.displayMetrics.widthPixels,
                                 frameHeight = resources.displayMetrics.heightPixels,
                                 onNavigateBack = { currentScreen = Screen.DEVICES },
                                 onNavigateToReceiver = { currentScreen = Screen.CAST_RECEIVER },
+                                onNavigateBackFromReceiver = { currentScreen = Screen.CAST },
                                 onPickSubtitleFile = { pickSubtitleFile() },
                                 onRequestRecordAudio = { requestRecordAudioWithRationale() }
                             )
-                            Screen.CAST_RECEIVER -> {
-                                // Start the WebRTC receiver session when this screen enters
-                                // composition, and tear it down (signaling connection, peer
-                                // connection, data channel) when it leaves composition for ANY
-                                // reason — back to CAST via onNavigateBack, or any future
-                                // navigation path that removes CAST_RECEIVER from the tree.
-                                DisposableEffect(Unit) {
-                                    castViewModel.startListening(deviceRegistry.localDeviceId)
-                                    onDispose {
-                                        castViewModel.stopListening()
-                                    }
-                                }
-                                CastReceiverScreen(
-                                    onNavigateBack = { currentScreen = Screen.CAST }
-                                )
-                            }
                         }
                     }
                 }
@@ -358,6 +326,63 @@ class MainActivity : ComponentActivity() {
             if (uri != null) {
                 sharedFileUri.value = uri
                 Log.d("MainActivity", "Received shared file URI: $uri")
+            }
+        }
+    }
+}
+
+/**
+ * Shared rendering for the CAST/CAST_RECEIVER/DEVICES branch of [MainActivity]'s screen switcher.
+ * Used by both the expanded two-pane layout (right pane) and the compact single-pane layout —
+ * previously duplicated inline in both branches of `onCreate`'s `setContent` block.
+ */
+@Composable
+private fun ScreenContent(
+    screen: Screen,
+    deviceRegistry: DeviceRegistry,
+    castViewModel: CastViewModel,
+    frameWidth: Int,
+    frameHeight: Int,
+    onNavigateBack: () -> Unit,
+    onNavigateToReceiver: () -> Unit,
+    onNavigateBackFromReceiver: () -> Unit,
+    onPickSubtitleFile: () -> Unit,
+    onRequestRecordAudio: () -> Unit
+) {
+    when (screen) {
+        Screen.CAST -> CastScreen(
+            localDeviceId = deviceRegistry.localDeviceId,
+            frameWidth = frameWidth,
+            frameHeight = frameHeight,
+            onNavigateBack = onNavigateBack,
+            onNavigateToReceiver = onNavigateToReceiver,
+            onPickSubtitleFile = onPickSubtitleFile,
+            onRequestRecordAudio = onRequestRecordAudio
+        )
+        Screen.CAST_RECEIVER -> {
+            // Start the WebRTC receiver session when this screen enters composition, and tear it
+            // down (signaling connection, peer connection, data channel) when it leaves
+            // composition for ANY reason — back to CAST via onNavigateBack, or any future
+            // navigation path that removes CAST_RECEIVER from the tree.
+            DisposableEffect(Unit) {
+                castViewModel.startListening(deviceRegistry.localDeviceId)
+                onDispose {
+                    castViewModel.stopListening()
+                }
+            }
+            CastReceiverScreen(
+                onNavigateBack = onNavigateBackFromReceiver
+            )
+        }
+        Screen.DEVICES -> {
+            // Empty-state placeholder prompting device selection — used only by the expanded
+            // layout's right pane (the left pane already shows the device list there), so this
+            // simply waits for the user to tap into Cast.
+            Surface(modifier = Modifier.fillMaxSize()) {
+                Text(
+                    text = "Select Cast from the device list to get started",
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }

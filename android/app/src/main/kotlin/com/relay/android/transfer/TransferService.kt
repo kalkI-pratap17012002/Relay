@@ -15,14 +15,6 @@ private const val NOTIFICATION_ID = 1001
 
 @AndroidEntryPoint
 class TransferService : Service() {
-    override fun onCreate() {
-        super.onCreate()
-        // RelayApplication.onCreate() already registers this channel; this call is harmless
-        // defense-in-depth (createNotificationChannel(s) is idempotent) for the case this
-        // service starts in a context where Application.onCreate() didn't run first (e.g. some
-        // test harnesses), see RelayNotificationChannels' class doc.
-        RelayNotificationChannels.registerAll(this)
-    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = buildNotification("Transferring files…", 0)

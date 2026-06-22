@@ -89,7 +89,9 @@ fun CastScreen(
                 Button(
                     onClick = {
                         val target = selectedDevice ?: return@Button
-                        if (!isIgnoringBatteryOptimizations(context)) {
+                        if (!isIgnoringBatteryOptimizations(context) &&
+                            !hasUserDismissedBatteryPrompt(context)
+                        ) {
                             showBatteryPrompt = true
                         }
                         castViewModel.startCast(
