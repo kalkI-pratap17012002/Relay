@@ -65,16 +65,21 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.extended)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    implementation(libs.hilt.navigation.compose)
+    implementation(libs.lifecycle.runtime.compose)
 
     implementation(project(":core:proto"))
+    implementation(project(":feature:discovery"))
 
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

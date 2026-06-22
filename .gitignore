@@ -4,6 +4,8 @@ android/.gradle/
 android/build/
 android/app/build/
 android/feature/*/build/
+android/core/*/build/
+android/.kotlin/
 android/local.properties
 *.iml
 .idea/
