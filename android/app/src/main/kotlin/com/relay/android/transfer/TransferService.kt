@@ -52,11 +52,19 @@ class TransferService : Service() {
     }
 
     companion object {
+        private val activeTransferCount = java.util.concurrent.atomic.AtomicInteger(0)
+
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, TransferService::class.java))
+            if (activeTransferCount.getAndIncrement() == 0) {
+                context.startForegroundService(Intent(context, TransferService::class.java))
+            }
         }
+
         fun stop(context: Context) {
-            context.stopService(Intent(context, TransferService::class.java))
+            if (activeTransferCount.decrementAndGet() <= 0) {
+                activeTransferCount.set(0)
+                context.stopService(Intent(context, TransferService::class.java))
+            }
         }
     }
 }

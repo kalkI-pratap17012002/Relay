@@ -123,4 +123,23 @@ class TransferManagerTest {
         assertTrue(id2.isNotBlank())
         assertTrue(id1 != id2)
     }
+
+    @Test
+    fun `updateProgress adds InProgress entry then Completed update clears it`() {
+        val manager = TransferManager()
+        val transferId = "t1"
+        val inProgress = TransferProgress.InProgress(
+            transferId = transferId,
+            bytesTransferred = 10L,
+            totalBytes = 100L,
+            chunksConfirmed = 1,
+            totalChunks = 10
+        )
+
+        manager.updateProgress(transferId, inProgress)
+        assertEquals(mapOf(transferId to inProgress), manager.activeTransfers.value)
+
+        manager.updateProgress(transferId, TransferProgress.Completed(transferId, "file.bin"))
+        assertTrue(manager.activeTransfers.value.isEmpty())
+    }
 }

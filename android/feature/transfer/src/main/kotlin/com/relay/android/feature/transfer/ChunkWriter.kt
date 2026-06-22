@@ -14,11 +14,21 @@ class ChunkWriter @Inject constructor() {
      * Returns true if the chunk was written successfully (hash matched), false if hash mismatch
      * (caller should NOT advance the confirmed-chunk counter on false).
      */
-    suspend fun writeChunk(tempFile: File, chunkIndex: Int, chunkSize: Int, data: ByteArray, expectedHash: ByteArray): Boolean =
+    suspend fun writeChunk(
+        tempFile: File,
+        chunkIndex: Int,
+        chunkSize: Int,
+        data: ByteArray,
+        expectedHash: ByteArray,
+        totalFileSize: Long
+    ): Boolean =
         withContext(Dispatchers.IO) {
             val actualHash = MessageDigest.getInstance("SHA-256").digest(data)
             if (!actualHash.contentEquals(expectedHash)) return@withContext false
             RandomAccessFile(tempFile, "rw").use { raf ->
+                if (raf.length() < totalFileSize) {
+                    raf.setLength(totalFileSize)
+                }
                 raf.seek(chunkIndex.toLong() * chunkSize)
                 raf.write(data)
             }

@@ -4,6 +4,7 @@ import com.google.protobuf.kotlin.toByteString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.RandomAccessFile
@@ -32,6 +33,22 @@ sealed interface TransferProgress {
 class TransferManager @Inject constructor() {
     private val _activeTransfers = MutableStateFlow<Map<String, TransferProgress>>(emptyMap())
     val activeTransfers: StateFlow<Map<String, TransferProgress>> = _activeTransfers
+
+    /**
+     * Updates the active-transfers map for [transferId]. Terminal states (Completed/Failed)
+     * remove the entry rather than leaving a stale terminal status in the active set; all other
+     * states (InProgress/Resumed) upsert the latest progress. Uses [MutableStateFlow.update] for
+     * atomic CAS-based updates so concurrent callers can't drop each other's writes.
+     */
+    fun updateProgress(transferId: String, progress: TransferProgress) {
+        _activeTransfers.update { current ->
+            if (progress is TransferProgress.Completed || progress is TransferProgress.Failed) {
+                current - transferId
+            } else {
+                current + (transferId to progress)
+            }
+        }
+    }
 
     /**
      * Builds a manifest by chunking the file and computing per-chunk + overall SHA-256.

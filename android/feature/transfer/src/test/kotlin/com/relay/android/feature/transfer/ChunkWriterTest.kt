@@ -29,7 +29,15 @@ class ChunkWriterTest {
         val data = Random(1).nextBytes(chunkSize)
         val hash = sha256(data)
 
-        val result = writer.writeChunk(tempFile, chunkIndex = 2, chunkSize = chunkSize, data = data, expectedHash = hash)
+        val totalFileSize = 3L * chunkSize
+        val result = writer.writeChunk(
+            tempFile,
+            chunkIndex = 2,
+            chunkSize = chunkSize,
+            data = data,
+            expectedHash = hash,
+            totalFileSize = totalFileSize
+        )
 
         assertTrue(result)
         RandomAccessFile(tempFile, "r").use { raf ->
@@ -48,7 +56,14 @@ class ChunkWriterTest {
         val data = Random(2).nextBytes(chunkSize)
         val wrongHash = sha256("totally different".toByteArray())
 
-        val result = writer.writeChunk(tempFile, chunkIndex = 0, chunkSize = chunkSize, data = data, expectedHash = wrongHash)
+        val result = writer.writeChunk(
+            tempFile,
+            chunkIndex = 0,
+            chunkSize = chunkSize,
+            data = data,
+            expectedHash = wrongHash,
+            totalFileSize = chunkSize.toLong()
+        )
 
         assertFalse(result)
         // File should remain untouched (still zero-length) since the hash check happens before seek+write.
@@ -78,10 +93,12 @@ class ChunkWriterTest {
         val chunk1 = Random(11).nextBytes(chunkSize)
         val chunk2 = Random(12).nextBytes(chunkSize)
 
+        val totalFileSize = 3L * chunkSize
+
         // Write out of order: chunk 2, then chunk 0, then chunk 1.
-        assertTrue(writer.writeChunk(tempFile, 2, chunkSize, chunk2, sha256(chunk2)))
-        assertTrue(writer.writeChunk(tempFile, 0, chunkSize, chunk0, sha256(chunk0)))
-        assertTrue(writer.writeChunk(tempFile, 1, chunkSize, chunk1, sha256(chunk1)))
+        assertTrue(writer.writeChunk(tempFile, 2, chunkSize, chunk2, sha256(chunk2), totalFileSize))
+        assertTrue(writer.writeChunk(tempFile, 0, chunkSize, chunk0, sha256(chunk0), totalFileSize))
+        assertTrue(writer.writeChunk(tempFile, 1, chunkSize, chunk1, sha256(chunk1), totalFileSize))
 
         val expected = chunk0 + chunk1 + chunk2
         val actual = tempFile.readBytes()

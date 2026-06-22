@@ -1,5 +1,8 @@
 package com.relay.android.feature.transfer
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,5 +67,17 @@ class TransferHistoryStoreTest {
         store.record(completed2)
 
         assertEquals(listOf(completed1, failed, completed2), store.history.value)
+    }
+
+    @Test
+    fun `record is thread-safe under concurrent calls`() = runTest {
+        val store = TransferHistoryStore()
+        val jobs = (1..100).map { i ->
+            launch(Dispatchers.Default) {
+                store.record(TransferProgress.Completed("transfer-$i", "file-$i.txt"))
+            }
+        }
+        jobs.forEach { it.join() }
+        assertEquals(100, store.history.value.size)
     }
 }

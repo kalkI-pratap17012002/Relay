@@ -69,11 +69,13 @@ class ResumeSimulationTest {
         val destFile = File.createTempFile("resume-sim-dest", ".bin")
         destFile.deleteOnExit()
 
+        val totalFileSize = sourceFile.length()
+
         // --- Phase 1: send chunks 0..3, then "interrupt" ---
         for (chunkIndex in 0..3) {
             val chunk = transferManager.readChunk(sourceFile, chunkIndex, chunkSize)
             val hash = transferManager.sha256(chunk)
-            val written = chunkWriter.writeChunk(destFile, chunkIndex, chunkSize, chunk, hash)
+            val written = chunkWriter.writeChunk(destFile, chunkIndex, chunkSize, chunk, hash, totalFileSize)
             assertTrue("chunk $chunkIndex should write successfully", written)
             resumeState.setLastConfirmedChunk(transferId, chunkIndex)
         }
@@ -87,7 +89,7 @@ class ResumeSimulationTest {
         for (chunkIndex in (lastConfirmed + 1) until totalChunks) {
             val chunk = transferManager.readChunk(sourceFile, chunkIndex, chunkSize)
             val hash = transferManager.sha256(chunk)
-            val written = chunkWriter.writeChunk(destFile, chunkIndex, chunkSize, chunk, hash)
+            val written = chunkWriter.writeChunk(destFile, chunkIndex, chunkSize, chunk, hash, totalFileSize)
             assertTrue("chunk $chunkIndex should write successfully", written)
             resumeState.setLastConfirmedChunk(transferId, chunkIndex)
         }

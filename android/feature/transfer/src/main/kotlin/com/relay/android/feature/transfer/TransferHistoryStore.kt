@@ -3,6 +3,7 @@ package com.relay.android.feature.transfer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,7 +19,7 @@ class TransferHistoryStore @Inject constructor() {
     fun record(progress: TransferProgress) {
         // Only record terminal states (Completed/Failed) into history, not InProgress/Resumed
         if (progress is TransferProgress.Completed || progress is TransferProgress.Failed) {
-            _history.value = _history.value + progress
+            _history.update { it + progress }
         }
     }
 }
