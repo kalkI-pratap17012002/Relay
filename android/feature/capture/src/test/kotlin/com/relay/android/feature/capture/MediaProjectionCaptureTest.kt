@@ -63,6 +63,11 @@ class MediaProjectionCaptureTest {
 
     private fun config() = CaptureConfig(widthPx = 1080, heightPx = 1920, densityDpi = 420)
 
+    /** HardwareEncoder is a real Android-stub-backed class on the plain JVM (MediaCodec isn't
+     * constructible there); a relaxed mock lets these tests exercise MediaProjectionCapture's own
+     * logic without ever touching real MediaCodec/Surface construction. */
+    private fun hardwareEncoder() = mockk<HardwareEncoder>(relaxed = true)
+
     @Ignore(
         "start() now posts startInternal() onto captureHandler (a real Handler/HandlerThread) " +
             "instead of running it synchronously. On the plain JVM (no Robolectric, " +
@@ -75,7 +80,7 @@ class MediaProjectionCaptureTest {
         val projectionManager = mockk<MediaProjectionManager>()
         every { projectionManager.getMediaProjection(any(), any()) } throws RuntimeException("boom")
 
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
         val data = mockk<Intent>(relaxed = true)
 
         capture.start(1, data, config())
@@ -95,7 +100,7 @@ class MediaProjectionCaptureTest {
     fun `failed start does not leave a stale guard blocking a legitimate retry`() {
         val projectionManager = mockk<MediaProjectionManager>()
         every { projectionManager.getMediaProjection(any(), any()) } throws RuntimeException("boom")
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
         val data = mockk<Intent>(relaxed = true)
 
         capture.start(1, data, config())
@@ -131,7 +136,7 @@ class MediaProjectionCaptureTest {
         val projection = mockk<MediaProjection>(relaxed = true)
         every { projectionManager.getMediaProjection(any(), any()) } returns projection
 
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
         val data = mockk<Intent>(relaxed = true)
 
         capture.start(1, data, config())
@@ -145,7 +150,7 @@ class MediaProjectionCaptureTest {
     @Test
     fun `onPermissionDenied transitions status to PermissionDenied`() {
         val projectionManager = mockk<MediaProjectionManager>()
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
 
         capture.onPermissionDenied()
 
@@ -155,7 +160,7 @@ class MediaProjectionCaptureTest {
     @Test
     fun `stop without a prior start transitions to Stopped with zero frames`() {
         val projectionManager = mockk<MediaProjectionManager>()
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
 
         capture.stop()
 
@@ -174,7 +179,7 @@ class MediaProjectionCaptureTest {
         // virtualDisplay and imageReader are null in that state and the method should bail out
         // early rather than NPE.
         val projectionManager = mockk<MediaProjectionManager>()
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
 
         val statusBefore = capture.status.value
         capture.onConfigurationChanged(CaptureConfig(widthPx = 1920, heightPx = 1080, densityDpi = 420))
@@ -191,7 +196,7 @@ class MediaProjectionCaptureTest {
     fun `onConfigurationChanged after a failed start is still a safe no-op`() {
         val projectionManager = mockk<MediaProjectionManager>()
         every { projectionManager.getMediaProjection(any(), any()) } throws RuntimeException("boom")
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
         val data = mockk<Intent>(relaxed = true)
 
         capture.start(1, data, config())
@@ -213,7 +218,7 @@ class MediaProjectionCaptureTest {
         val projectionManager = mockk<MediaProjectionManager>()
         every { projectionManager.getMediaProjection(any(), any()) } throws RuntimeException("boom")
 
-        val capture = MediaProjectionCapture(projectionManager)
+        val capture = MediaProjectionCapture(projectionManager, hardwareEncoder())
         val data = mockk<Intent>(relaxed = true)
 
         capture.start(1, data, config())

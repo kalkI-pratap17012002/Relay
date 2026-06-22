@@ -1,10 +1,8 @@
 package com.relay.android.feature.capture
 
 import android.content.Intent
-import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
-import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
@@ -20,46 +18,47 @@ import javax.inject.Singleton
 
 private const val TAG = "MediaProjectionCapture"
 private const val VIRTUAL_DISPLAY_NAME = "RelayCapture"
-private const val IMAGE_READER_MAX_IMAGES = 2
 
 /**
- * Wraps the MediaProjection -> VirtualDisplay -> ImageReader pipeline that turns a user-granted
- * screen-capture consent into a stream of frames landing on a Surface. This phase does not
- * encode those frames (no MediaCodec yet) — it only proves frames are actually arriving by
- * counting them and republishing that count via [status] so callers (e.g. a future encoder
- * stage, or this phase's UI) can observe a live, non-stale frame rate.
+ * Wraps the MediaProjection -> VirtualDisplay -> MediaCodec pipeline that turns a user-granted
+ * screen-capture consent into a stream of hardware-encoded frames. The VirtualDisplay renders
+ * directly into the [HardwareEncoder]'s input surface (MediaCodec.createInputSurface()) for a
+ * zero-copy path — there is no intermediate ImageReader. Encoded-frame arrival (via
+ * HardwareEncoder.onEncodedFrame) is the "proof of life" signal, replacing Phase 5's
+ * ImageReader-based frame counter; [CaptureStatus.Capturing.framesCaptured] now means "frames
+ * encoded" rather than "frames rendered by the compositor", but is otherwise the same field.
  */
 @Singleton
 class MediaProjectionCapture @Inject constructor(
-    private val projectionManager: MediaProjectionManager
+    private val projectionManager: MediaProjectionManager,
+    private val hardwareEncoder: HardwareEncoder
 ) {
     private val _status = MutableStateFlow<CaptureStatus>(CaptureStatus.Idle)
     val status: StateFlow<CaptureStatus> = _status.asStateFlow()
 
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
-    private var imageReader: ImageReader? = null
     private val frameCount = AtomicLong(0)
     private var startedAt = 0L
     private var widthPx = 0
     private var heightPx = 0
 
-    // ImageReader.OnImageAvailableListener fires on whatever Handler we give it. Passing `null`
-    // defaults to the *calling thread's* Looper — start() is normally called from the Activity's
-    // result callback on the main thread, so `null` would silently bind frame delivery to the
-    // main Looper and risk jank/ANR-prone work piling up there. We don't want a literal
-    // Handler(Looper.getMainLooper()) either, since acquiring/releasing images should not
-    // compete with UI work. Instead we run a dedicated background HandlerThread so frame
-    // bookkeeping never blocks (or is blocked by) the UI thread.
+    // HardwareEncoder.onEncodedFrame fires on HardwareEncoder's own dedicated output-reading
+    // thread (see HardwareEncoder's class doc — it blocks on dequeueOutputBuffer with a timeout
+    // and therefore can't run on captureHandler without stalling every other posted mutation for
+    // up to that timeout each iteration). To keep every mutation of mediaProjection/
+    // virtualDisplay/frameCount/_status serialized on a single thread (the same discipline
+    // hardened in Phase 5), the callback below does no mutation itself — it just re-posts onto
+    // captureHandler.
     //
     // That same HandlerThread doubles as the single serialization point for every mutation of
-    // mediaProjection/virtualDisplay/imageReader/frameCount/_status. start()/stop()/
-    // onConfigurationChanged() are called from the main thread (via Activity/ViewModel), while
-    // MediaProjection.Callback.onStop() fires on this handler's thread — without a single thread
-    // owning all of these fields, concurrent calls can interleave (e.g. two onConfigurationChanged
-    // calls racing, or stop() racing the system's onStop() callback) and corrupt state or
-    // double-close/operate on already-released framework objects. Posting all actual mutation
-    // logic onto captureHandler makes that interleaving impossible by construction.
+    // mediaProjection/virtualDisplay/frameCount/_status. start()/stop()/onConfigurationChanged()
+    // are called from the main thread (via Activity/ViewModel), while MediaProjection.Callback.
+    // onStop() fires on this handler's thread — without a single thread owning all of these
+    // fields, concurrent calls can interleave (e.g. two onConfigurationChanged calls racing, or
+    // stop() racing the system's onStop() callback) and corrupt state or double-close/operate on
+    // already-released framework objects. Posting all actual mutation logic onto captureHandler
+    // makes that interleaving impossible by construction.
     @Volatile private var handlerThread: HandlerThread? = null
     @Volatile private var captureHandler: Handler? = null
 
@@ -91,31 +90,31 @@ class MediaProjectionCapture @Inject constructor(
             val projection = projectionManager.getMediaProjection(resultCode, data)
             mediaProjection = projection
 
-            val reader = ImageReader.newInstance(
-                config.widthPx, config.heightPx, PixelFormat.RGBA_8888, IMAGE_READER_MAX_IMAGES
-            )
-            imageReader = reader
             widthPx = config.widthPx
             heightPx = config.heightPx
 
-            reader.setOnImageAvailableListener({ r ->
-                r.acquireLatestImage()?.use { _ ->
-                    val newCount = frameCount.incrementAndGet()
-                    // Republish a fresh Capturing value so observers see a live frame count
-                    // instead of the stale snapshot captured at start(). update{} avoids a
-                    // read-then-write race against any other thread mutating _status.
-                    _status.update { current ->
-                        if (current is CaptureStatus.Capturing) current.copy(framesCaptured = newCount)
-                        else CaptureStatus.Capturing(widthPx, heightPx, newCount, startedAt)
-                    }
+            // onEncodedFrame fires on HardwareEncoder's own output thread — re-post the actual
+            // mutation onto captureHandler so frameCount/_status stay serialized with every other
+            // mutation of capture state (see field doc above).
+            hardwareEncoder.onEncodedFrame = { _ ->
+                bgHandler.post { onEncodedFrameInternal() }
+            }
+            hardwareEncoder.onError = { e ->
+                bgHandler.post {
+                    Log.e(TAG, "Hardware encoder reported an error", e)
+                    _status.value = CaptureStatus.Error(e.message ?: "Encoder error")
+                    cleanupInternal()
                 }
-            }, bgHandler)
+            }
+            val encoderSurface = hardwareEncoder.createInputSurface(
+                EncoderConfig.forResolution(config.widthPx, config.heightPx)
+            )
 
             val display = projection.createVirtualDisplay(
                 VIRTUAL_DISPLAY_NAME,
                 config.widthPx, config.heightPx, config.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                reader.surface, null, bgHandler
+                encoderSurface, null, bgHandler
             )
             virtualDisplay = display
             startedAt = System.currentTimeMillis()
@@ -137,15 +136,31 @@ class MediaProjectionCapture @Inject constructor(
         }
     }
 
+    /** Runs only on captureHandler's thread — invoked (via re-post) for every encoded frame. */
+    private fun onEncodedFrameInternal() {
+        val newCount = frameCount.incrementAndGet()
+        // Republish a fresh Capturing value so observers see a live frame count instead of the
+        // stale snapshot captured at start(). update{} avoids a read-then-write race against any
+        // other thread mutating _status — though since this now always runs on captureHandler,
+        // that race is structurally impossible; update{} is kept for defense-in-depth and
+        // consistency with onConfigurationChangedInternal below.
+        _status.update { current ->
+            if (current is CaptureStatus.Capturing) current.copy(framesCaptured = newCount)
+            else CaptureStatus.Capturing(widthPx, heightPx, newCount, startedAt)
+        }
+    }
+
     /**
      * Call when the screen rotates (or any display-metrics change occurs) while a capture is
      * active. [VirtualDisplay.resize] updates the display's logical size/density in place, but
-     * the [ImageReader]'s backing [android.view.Surface] has a fixed buffer size that does NOT
-     * automatically follow — so we must build a new ImageReader at the new dimensions and
-     * re-point the VirtualDisplay's surface at it. The MediaProjection token itself is left
-     * untouched: consent remains valid across rotation, and we deliberately avoid tearing down
-     * and recreating the whole pipeline (which would risk a visible gap or a second consent
-     * prompt). No-ops if capture isn't currently active.
+     * the encoder's input surface has a FIXED size tied to the [android.media.MediaFormat] used
+     * at MediaCodec.configure() time — it does NOT automatically follow a resize. So a real
+     * resolution change requires stopping and recreating the [HardwareEncoder] to get a new,
+     * correctly-sized input surface, then re-pointing the VirtualDisplay at it (in addition to,
+     * not instead of, calling resize() for the logical display size/density). The MediaProjection
+     * token itself is left untouched: consent remains valid across rotation, and we deliberately
+     * avoid tearing down and recreating the whole pipeline (which would risk a visible gap or a
+     * second consent prompt). No-ops if capture isn't currently active.
      */
     fun onConfigurationChanged(newConfig: CaptureConfig) {
         captureHandler?.post { onConfigurationChangedInternal(newConfig) }
@@ -155,37 +170,46 @@ class MediaProjectionCapture @Inject constructor(
     private fun onConfigurationChangedInternal(newConfig: CaptureConfig) {
         val display = virtualDisplay ?: return
         val bgHandler = captureHandler ?: return
-        val oldReader = imageReader ?: return
 
         Log.i(TAG, "Reconfiguring capture for new dimensions ${newConfig.widthPx}x${newConfig.heightPx}")
 
-        val newReader = ImageReader.newInstance(
-            newConfig.widthPx, newConfig.heightPx, PixelFormat.RGBA_8888, IMAGE_READER_MAX_IMAGES
-        )
+        // Stop the old encoder (joins its output thread, releases the codec) before creating a
+        // new one — createInputSurface() internally does `codec = mc`, so the old codec reference
+        // must already be torn down to avoid leaking it or racing its output thread against the
+        // new one.
+        hardwareEncoder.stop()
+
         widthPx = newConfig.widthPx
         heightPx = newConfig.heightPx
 
-        newReader.setOnImageAvailableListener({ r ->
-            r.acquireLatestImage()?.use { _ ->
-                val newCount = frameCount.incrementAndGet()
-                _status.update { current ->
-                    if (current is CaptureStatus.Capturing) current.copy(framesCaptured = newCount)
-                    else CaptureStatus.Capturing(widthPx, heightPx, newCount, startedAt)
-                }
+        // Re-arm callbacks: stop() does not clear onEncodedFrame/onError, but re-assigning here
+        // keeps this method self-contained and makes the re-arm explicit at each reconfiguration.
+        hardwareEncoder.onEncodedFrame = { _ ->
+            bgHandler.post { onEncodedFrameInternal() }
+        }
+        hardwareEncoder.onError = { e ->
+            bgHandler.post {
+                Log.e(TAG, "Hardware encoder reported an error", e)
+                _status.value = CaptureStatus.Error(e.message ?: "Encoder error")
+                cleanupInternal()
             }
-        }, bgHandler)
+        }
 
-        // Swap the new reader in, repoint the VirtualDisplay's surface, then close the old
-        // reader — in that order, so there's never a moment with no valid surface attached.
-        imageReader = newReader
+        val newSurface = hardwareEncoder.createInputSurface(
+            EncoderConfig.forResolution(newConfig.widthPx, newConfig.heightPx)
+        )
+
+        // Resize the logical VirtualDisplay (size/density) and repoint its surface at the new,
+        // correctly-sized encoder input surface. There's necessarily a brief moment without a
+        // continuously-valid surface (the old encoder/surface is already stopped above), unlike
+        // Phase 5's ImageReader swap which could overlap old/new — MediaCodec's input surface
+        // can't be resized in place, so this gap is unavoidable for a real resolution change.
         display.resize(newConfig.widthPx, newConfig.heightPx, newConfig.densityDpi)
-        display.surface = newReader.surface
-        oldReader.close()
+        display.surface = newSurface
 
-        // update{} instead of read-then-copy-then-assign: since the listener above (and any
-        // in-flight frame callback from the previous reader) can mutate _status concurrently
-        // from this same handler thread between dispatches, the atomic update avoids clobbering
-        // a frame-count bump that lands between our read of `current` and our write.
+        // update{} instead of read-then-copy-then-assign: since onEncodedFrameInternal() also
+        // runs on this same handler thread between dispatches, the atomic update avoids
+        // clobbering a frame-count bump that lands between our read of `current` and our write.
         _status.update { current ->
             if (current is CaptureStatus.Capturing) {
                 current.copy(widthPx = newConfig.widthPx, heightPx = newConfig.heightPx)
@@ -221,12 +245,14 @@ class MediaProjectionCapture @Inject constructor(
 
     fun currentFrameCount(): Long = frameCount.get()
 
+    /** Returns the active encoder's codec name (to verify hardware vs. software encoding), or null if not capturing. */
+    fun encoderCodecName(): String? = hardwareEncoder.codecName()
+
     /** Runs only on captureHandler's thread. */
     private fun cleanupInternal() {
         virtualDisplay?.release()
         virtualDisplay = null
-        imageReader?.close()
-        imageReader = null
+        hardwareEncoder.stop()
         mediaProjection?.stop()
         mediaProjection = null
         // Quit and drop the handler thread; start()'s bootstrap check will create a fresh one

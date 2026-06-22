@@ -27,8 +27,8 @@ class CaptureViewModel @Inject constructor(
 
     /**
      * Routes a post-rotation (or other display-metrics change) configuration into the capture
-     * pipeline so the VirtualDisplay/ImageReader get reconfigured instead of producing
-     * stretched/cropped frames at the stale dimensions captured at start().
+     * pipeline so the VirtualDisplay and the hardware encoder's input surface get reconfigured
+     * instead of producing stretched/cropped frames at the stale dimensions captured at start().
      */
     fun onConfigurationChanged(config: CaptureConfig) = capture.onConfigurationChanged(config)
 

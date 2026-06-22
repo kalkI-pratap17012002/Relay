@@ -123,8 +123,9 @@ class MainActivity : ComponentActivity() {
      * manifest so the Activity (and its capture-pipeline references) survive rotation instead of
      * being destroyed/recreated. We forward the new display metrics into CaptureViewModel, which
      * delegates to MediaProjectionCapture.onConfigurationChanged() to reconfigure the
-     * VirtualDisplay/ImageReader at the new dimensions — otherwise mid-capture rotation would
-     * leave stale buffer dimensions (stretched/cropped frames).
+     * VirtualDisplay and recreate the hardware encoder's input surface at the new dimensions —
+     * otherwise mid-capture rotation would leave stale buffer dimensions (stretched/cropped
+     * frames).
      */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
