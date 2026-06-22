@@ -108,7 +108,10 @@ fun CastScreen(
                     Text("Enable Live Captions")
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = { castViewModel.startLiveCaptioning("en-US") }) {
+                Button(
+                    onClick = { castViewModel.startLiveCaptioning("en-US") },
+                    enabled = senderState is CastSessionState.Connected
+                ) {
                     Text("Start Captions")
                 }
             }

@@ -39,6 +39,12 @@ class LiveCaptionPipeline @Inject constructor(
      * 3 seconds." Real prosody-based timing refinement is a future enhancement, not implemented.
      */
     fun startGenerating(scope: CoroutineScope, language: String, onCueReady: (ByteArray) -> Unit): Job {
+        // SpeechTranscriber.start() no-ops if a recognizer session is already running, which
+        // would silently drop a language change if startGenerating() is called again while a
+        // previous session (possibly with a different language) is still active. Stop any
+        // previous session first so a language switch actually takes effect; stopping a
+        // not-yet-started transcriber is already a safe no-op (see SpeechTranscriber.stop()).
+        transcriber.stop()
         transcriber.start(language)
         return scope.launch {
             transcriber.results.collect { result ->

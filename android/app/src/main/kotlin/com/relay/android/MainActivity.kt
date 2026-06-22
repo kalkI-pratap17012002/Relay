@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -189,9 +190,22 @@ class MainActivity : ComponentActivity() {
                             onPickSubtitleFile = { pickSubtitleFile() },
                             onRequestRecordAudio = { requestRecordAudioWithRationale() }
                         )
-                        Screen.CAST_RECEIVER -> CastReceiverScreen(
-                            onNavigateBack = { currentScreen = Screen.CAST }
-                        )
+                        Screen.CAST_RECEIVER -> {
+                            // Start the WebRTC receiver session when this screen enters
+                            // composition, and tear it down (signaling connection, peer
+                            // connection, data channel) when it leaves composition for ANY
+                            // reason — back to CAST via onNavigateBack, or any future
+                            // navigation path that removes CAST_RECEIVER from the tree.
+                            DisposableEffect(Unit) {
+                                castViewModel.startListening(deviceRegistry.localDeviceId)
+                                onDispose {
+                                    castViewModel.stopListening()
+                                }
+                            }
+                            CastReceiverScreen(
+                                onNavigateBack = { currentScreen = Screen.CAST }
+                            )
+                        }
                     }
                 }
 

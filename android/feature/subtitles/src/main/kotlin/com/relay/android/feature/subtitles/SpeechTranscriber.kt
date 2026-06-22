@@ -8,9 +8,13 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val TAG = "SpeechTranscriber"
 
 data class TranscriptionResult(val text: String, val isFinal: Boolean, val timestampMillis: Long)
 
@@ -40,8 +44,17 @@ class SpeechTranscriber @Inject constructor(
     private var recognizer: SpeechRecognizer? = null
     private var activeLanguageTag: String = "en-US"
 
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     private val _results = MutableSharedFlow<TranscriptionResult>(extraBufferCapacity = 32)
     val results: SharedFlow<TranscriptionResult> = _results
+
+    /** True while a recognizer session is active (set in [start], cleared in [stop] — including
+     * when [stop] is invoked internally after a fatal [RecognitionListener.onError]). Lets callers
+     * (e.g. CastViewModel/UI) observe that captioning stopped unexpectedly rather than just going
+     * silently quiet. */
+    private val _isActive = MutableStateFlow(false)
+    val isActive: StateFlow<Boolean> = _isActive
 
     fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
@@ -65,9 +78,32 @@ class SpeechTranscriber @Inject constructor(
                 emitFrom(partialResults, isFinal = false)
             }
             override fun onError(error: Int) {
-                // ERROR_NO_MATCH / ERROR_SPEECH_TIMEOUT are expected during silence — just
-                // restart so a quiet stretch doesn't permanently end the captioning session.
-                restartListening()
+                when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH,
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+                    SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+                    SpeechRecognizer.ERROR_NETWORK -> {
+                        // Transient — expected during silence/flaky connectivity. Restart
+                        // immediately so a quiet stretch doesn't permanently end captioning.
+                        restartListening()
+                    }
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
+                        // Transient but can fire in a tight loop on some OEMs — back off briefly.
+                        mainHandler.postDelayed({ if (recognizer != null) restartListening() }, 500L)
+                    }
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
+                    SpeechRecognizer.ERROR_CLIENT,
+                    SpeechRecognizer.ERROR_AUDIO,
+                    SpeechRecognizer.ERROR_SERVER -> {
+                        // Permanent/fatal — give up rather than loop forever.
+                        android.util.Log.w(TAG, "SpeechRecognizer fatal error code=$error — stopping live captioning")
+                        stop()
+                    }
+                    else -> {
+                        android.util.Log.w(TAG, "SpeechRecognizer unknown error code=$error — stopping defensively")
+                        stop()
+                    }
+                }
             }
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
@@ -77,6 +113,7 @@ class SpeechTranscriber @Inject constructor(
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         r.startListening(buildRecognizerIntent(languageTag))
+        _isActive.value = true
     }
 
     private fun buildRecognizerIntent(languageTag: String): Intent =
@@ -106,5 +143,6 @@ class SpeechTranscriber @Inject constructor(
         recognizer?.stopListening()
         recognizer?.destroy()
         recognizer = null
+        _isActive.value = false
     }
 }
