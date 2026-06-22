@@ -31,11 +31,13 @@ import com.relay.android.feature.discovery.DiscoveredDevice
 import com.relay.android.feature.discovery.displayIcon
 
 /**
- * Minimal cast screen: pick a discovered device, start/stop a cast session against it. The
- * substance of Phase 7 is the signaling/WebRTC wiring in :feature:cast (SignalingClient,
- * WebRtcClient, CastSender/CastReceiver) — this screen is intentionally lightweight, following
- * the same "component exists, polish deferred" scoping used for other screens in prior phases.
- * Not yet wired into any NavHost (none exists in this app yet, same gap noted in MainActivity).
+ * Minimal cast screen: pick a discovered device, start/stop a cast session against it, plus
+ * Phase 8's live-captioning/subtitle-file controls. The substance of Phase 7 is the
+ * signaling/WebRTC wiring in :feature:cast (SignalingClient, WebRtcClient,
+ * CastSender/CastReceiver) — this screen is intentionally lightweight, following the same
+ * "component exists, polish deferred" scoping used for other screens in prior phases. Reached
+ * from [com.relay.android.ui.DeviceListScreen] via MainActivity's minimal state-based screen
+ * switcher (no full NavHost in this app — see MainActivity's `Screen` enum doc).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +45,10 @@ fun CastScreen(
     localDeviceId: String,
     frameWidth: Int,
     frameHeight: Int,
+    onNavigateBack: () -> Unit = {},
+    onNavigateToReceiver: () -> Unit = {},
+    onPickSubtitleFile: () -> Unit = {},
+    onRequestRecordAudio: () -> Unit = {},
     deviceListViewModel: DeviceListViewModel = hiltViewModel(),
     castViewModel: CastViewModel = hiltViewModel()
 ) {
@@ -88,6 +94,40 @@ fun CastScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(onClick = { castViewModel.stopCast() }) {
                     Text("Stop Cast")
+                }
+            }
+
+            // Phase 8: live speech-to-text captioning and pre-timed subtitle-file controls.
+            // startLiveCaptioning() is safe to call before RECORD_AUDIO is granted — SpeechTranscriber
+            // checks SpeechRecognizer.isRecognitionAvailable() and the recognizer itself reports a
+            // missing-permission condition via RecognitionListener.onError rather than throwing, so
+            // tapping "Start" before/without granting the permission degrades gracefully (no crash,
+            // simply no transcription results).
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Button(onClick = onRequestRecordAudio) {
+                    Text("Enable Live Captions")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(onClick = { castViewModel.startLiveCaptioning("en-US") }) {
+                    Text("Start Captions")
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Button(onClick = { castViewModel.stopLiveCaptioning() }) {
+                    Text("Stop Captions")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(onClick = onPickSubtitleFile) {
+                    Text("Load Subtitle File")
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 0.dp).padding(bottom = 16.dp)) {
+                Button(onClick = onNavigateToReceiver) {
+                    Text("View as Receiver")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(onClick = onNavigateBack) {
+                    Text("Back")
                 }
             }
         }

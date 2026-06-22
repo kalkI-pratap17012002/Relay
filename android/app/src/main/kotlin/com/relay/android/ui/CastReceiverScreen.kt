@@ -2,6 +2,14 @@ package com.relay.android.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,44 +47,65 @@ import org.webrtc.VideoTrack
  * track keeps delivering frames to a renderer no one is showing (stale-sink double-delivery) and,
  * on disposal, the GL surface leaks.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CastReceiverScreen(viewModel: CastViewModel = hiltViewModel()) {
+fun CastReceiverScreen(
+    viewModel: CastViewModel = hiltViewModel(),
+    onNavigateBack: () -> Unit = {},
+    fontSizeSp: Int = 18
+) {
     val remoteTrack by viewModel.remoteVideoTrack.collectAsStateWithLifecycle()
     val eglContext = remember { viewModel.eglBaseContext() }
     var sinkedTrack by remember { mutableStateOf<VideoTrack?>(null) }
     val captionText by viewModel.currentCaptionText.collectAsStateWithLifecycle()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { context ->
-                SurfaceViewRenderer(context).apply {
-                    if (eglContext != null) {
-                        init(eglContext, null)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
-                    setMirror(false)
                 }
-            },
-            update = { renderer ->
-                if (sinkedTrack !== remoteTrack) {
+            )
+        }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { context ->
+                    SurfaceViewRenderer(context).apply {
+                        if (eglContext != null) {
+                            init(eglContext, null)
+                        }
+                        setMirror(false)
+                    }
+                },
+                update = { renderer ->
+                    if (sinkedTrack !== remoteTrack) {
+                        sinkedTrack?.removeSink(renderer)
+                        remoteTrack?.addSink(renderer)
+                        sinkedTrack = remoteTrack
+                    }
+                },
+                onRelease = { renderer ->
                     sinkedTrack?.removeSink(renderer)
-                    remoteTrack?.addSink(renderer)
-                    sinkedTrack = remoteTrack
+                    sinkedTrack = null
+                    renderer.release()
                 }
-            },
-            onRelease = { renderer ->
-                sinkedTrack?.removeSink(renderer)
-                sinkedTrack = null
-                renderer.release()
-            }
-        )
+            )
 
-        // Phase 8: live/pre-timed subtitle cues received over the "relay-subtitles" data channel,
-        // decoded by CastViewModel and shown for a simple fixed-duration window (see
-        // CastViewModel.currentCaptionText doc — not frame-accurate sync).
-        CaptionOverlay(
-            currentCueText = captionText,
-            modifier = Modifier.fillMaxSize()
-        )
+            // Phase 8: live/pre-timed subtitle cues received over the "relay-subtitles" data channel,
+            // decoded by CastViewModel and shown for a simple fixed-duration window (see
+            // CastViewModel.currentCaptionText doc — not frame-accurate sync). fontSizeSp is
+            // threaded through as a parameter (rather than hardcoded at this call site) so a future
+            // settings screen can control caption size without touching this file again.
+            CaptionOverlay(
+                currentCueText = captionText,
+                modifier = Modifier.fillMaxSize(),
+                fontSizeSp = fontSizeSp
+            )
+        }
     }
 }

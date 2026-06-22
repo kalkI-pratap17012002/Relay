@@ -14,20 +14,30 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.relay.android.capture.CaptureService
 import com.relay.android.feature.capture.CaptureConfig
 import com.relay.android.feature.capture.CaptureViewModel
 import com.relay.android.feature.cast.CastViewModel
+import com.relay.android.feature.discovery.DeviceRegistry
 import com.relay.android.feature.subtitles.SubtitleFileLoader
+import com.relay.android.ui.CastReceiverScreen
+import com.relay.android.ui.CastScreen
 import com.relay.android.ui.DeviceListScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private enum class Screen { DEVICES, CAST, CAST_RECEIVER }
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -38,14 +48,39 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var subtitleFileLoader: SubtitleFileLoader
 
+    @Inject
+    lateinit var deviceRegistry: DeviceRegistry
+
     private val requestNearbyWifiPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best-effort */ }
 
     /** Phase 8: requests RECORD_AUDIO for SpeechRecognizer-backed live captioning, same
      * best-effort RequestPermission pattern as [requestNearbyWifiPermission] — captioning simply
-     * stays unavailable (SpeechTranscriber.isAvailable()/start() no-op) if denied. */
+     * stays unavailable (SpeechTranscriber.isAvailable()/start() no-op) if denied. Fired only after
+     * the user dismisses the rationale dialog (see [showRecordAudioRationale]), and only once the
+     * user has actually initiated live captioning from [com.relay.android.ui.CastScreen] — not
+     * unconditionally at app startup. */
     private val requestRecordAudioPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best-effort */ }
+
+    /** Controls visibility of the RECORD_AUDIO rationale dialog (spec requires a runtime request
+     * AND a rationale dialog, not just the bare system prompt). Set to true by
+     * [requestRecordAudioWithRationale], which is wired to the "Enable Live Captions" action on
+     * [com.relay.android.ui.CastScreen] rather than fired unconditionally from [onCreate]. */
+    private var showRecordAudioRationale by mutableStateOf(false)
+
+    /** Minimal top-level screen switcher. This app has no NavHost (deferred since Phase 2 — see
+     * the doc comments on PairingScreen/TransferScreen for the established pattern); Phase 8 adds
+     * just enough state-based switching to make CastScreen/CastReceiverScreen and their
+     * live-captioning/file-picker actions actually reachable from the UI, without introducing a
+     * full navigation framework for three screens. */
+    private var currentScreen by mutableStateOf(Screen.DEVICES)
+
+    /** Shows the RECORD_AUDIO rationale dialog; the actual permission request only fires once the
+     * user taps "Continue" on that dialog. Called from CastScreen's "Enable Live Captions" button. */
+    fun requestRecordAudioWithRationale() {
+        showRecordAudioRationale = true
+    }
 
     /**
      * Lets the user pick a local .srt/.vtt file to transmit as pre-timed subtitle cues during an
@@ -121,7 +156,6 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestNearbyWifiPermission.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
         }
-        requestRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
 
         handleShareIntent(intent)
 
@@ -142,7 +176,48 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    DeviceListScreen()
+                    when (currentScreen) {
+                        Screen.DEVICES -> DeviceListScreen(
+                            onNavigateToCast = { currentScreen = Screen.CAST }
+                        )
+                        Screen.CAST -> CastScreen(
+                            localDeviceId = deviceRegistry.localDeviceId,
+                            frameWidth = resources.displayMetrics.widthPixels,
+                            frameHeight = resources.displayMetrics.heightPixels,
+                            onNavigateBack = { currentScreen = Screen.DEVICES },
+                            onNavigateToReceiver = { currentScreen = Screen.CAST_RECEIVER },
+                            onPickSubtitleFile = { pickSubtitleFile() },
+                            onRequestRecordAudio = { requestRecordAudioWithRationale() }
+                        )
+                        Screen.CAST_RECEIVER -> CastReceiverScreen(
+                            onNavigateBack = { currentScreen = Screen.CAST }
+                        )
+                    }
+                }
+
+                if (showRecordAudioRationale) {
+                    AlertDialog(
+                        onDismissRequest = { showRecordAudioRationale = false },
+                        title = { Text("Microphone access") },
+                        text = {
+                            Text(
+                                "Relay uses on-device speech recognition to generate live " +
+                                    "captions for your screen cast. Audio is processed locally " +
+                                    "and never leaves your device."
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showRecordAudioRationale = false
+                                requestRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
+                            }) { Text("Continue") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showRecordAudioRationale = false }) {
+                                Text("Not now")
+                            }
+                        }
+                    )
                 }
             }
         }
