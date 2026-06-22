@@ -77,6 +77,7 @@ dependencies {
     implementation(project(":feature:discovery"))
     implementation(project(":feature:transfer"))
     implementation(project(":feature:capture"))
+    implementation(project(":feature:cast"))
 
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)

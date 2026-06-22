@@ -65,6 +65,17 @@ class HardwareEncoder @Inject constructor() {
     var onError: ((Throwable) -> Unit)? = null
 
     /**
+     * Secondary, additive tap for encoded frames, alongside [onEncodedFrame]. [MediaProjectionCapture]
+     * owns [onEncodedFrame] for its own frame-count bookkeeping (see its class doc on serializing
+     * all capture-state mutation onto captureHandler); this second hook lets `:feature:cast`'s
+     * CastSender observe the same encoded H.264 stream for forwarding into a WebRTC peer
+     * connection without contending over the single [onEncodedFrame] slot. Invoked synchronously,
+     * on the same encoder output thread as [onEncodedFrame] — callers needing their own thread
+     * confinement must re-post, same as [onEncodedFrame] consumers do.
+     */
+    var onCastFrame: ((EncodedFrame) -> Unit)? = null
+
+    /**
      * Creates and starts the codec in surface-input mode. Returns the Surface the
      * VirtualDisplay should render into — this IS the codec's input surface (zero-copy).
      */
@@ -165,7 +176,9 @@ class HardwareEncoder @Inject constructor() {
                             // Callers (e.g. MediaProjectionCapture) typically re-post this onto their
                             // own handler queue with bgHandler.post { ... } — there is no backpressure
                             // on that queue today, so a slow consumer can let posted work pile up.
-                            onEncodedFrame?.invoke(EncodedFrame(data, bufferInfo.presentationTimeUs, isKeyFrame))
+                            val frame = EncodedFrame(data, bufferInfo.presentationTimeUs, isKeyFrame)
+                            onEncodedFrame?.invoke(frame)
+                            onCastFrame?.invoke(frame)
                         }
                         mc.releaseOutputBuffer(outIndex, false)
                     }
