@@ -7,7 +7,7 @@ let package = Package(
         .macOS(.v13)
     ],
     dependencies: [
-        .package(path: "../shared/RelayShared"),
+        .package(path: "../common/shared/RelayShared"),
     ],
     targets: [
         .executableTarget(

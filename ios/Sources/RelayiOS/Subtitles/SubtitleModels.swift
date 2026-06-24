@@ -1,4 +1,5 @@
 import Foundation
+import RelayShared
 
 public struct SubtitleCue: Identifiable, Codable, Sendable {
     public let id: String
@@ -32,25 +33,24 @@ public struct SubtitleCue: Identifiable, Codable, Sendable {
         time >= startTime && time <= endTime
     }
 
+    // Wire format is the shared Protobuf SubtitleCue (binary), not JSON — every platform
+    // must use the same encoding on the data channel for cross-platform compatibility.
     public func toTransportData() -> Data? {
-        let transport = TransportSubtitleCue(
-            startTimeMs: UInt64(startTime * 1000),
-            endTimeMs: UInt64(endTime * 1000),
-            text: text,
-            language: language ?? "en"
-        )
-        return try? JSONEncoder().encode(transport)
+        var proto = Relay_SubtitleCue()
+        proto.startTimeMs = UInt64(startTime * 1000)
+        proto.endTimeMs = UInt64(endTime * 1000)
+        proto.text = text
+        proto.language = language ?? "en"
+        return try? proto.serializedData()
     }
 
     public static func fromTransportData(_ data: Data) -> SubtitleCue? {
-        guard let transport = try? JSONDecoder().decode(TransportSubtitleCue.self, from: data) else {
-            return nil
-        }
+        guard let proto = try? Relay_SubtitleCue(serializedBytes: data) else { return nil }
         return SubtitleCue(
-            startTime: Double(transport.startTimeMs) / 1000.0,
-            endTime: Double(transport.endTimeMs) / 1000.0,
-            text: transport.text,
-            language: transport.language
+            startTime: Double(proto.startTimeMs) / 1000.0,
+            endTime: Double(proto.endTimeMs) / 1000.0,
+            text: proto.text,
+            language: proto.language.isEmpty ? "en" : proto.language
         )
     }
 }
@@ -147,19 +147,5 @@ public struct SubtitleSettings: Codable, Sendable {
             return .defaultSettings
         }
         return settings
-    }
-}
-
-public struct TransportSubtitleCue: Codable, Sendable {
-    public let startTimeMs: UInt64
-    public let endTimeMs: UInt64
-    public let text: String
-    public let language: String
-
-    public init(startTimeMs: UInt64, endTimeMs: UInt64, text: String, language: String = "en") {
-        self.startTimeMs = startTimeMs
-        self.endTimeMs = endTimeMs
-        self.text = text
-        self.language = language
     }
 }

@@ -22,7 +22,7 @@ describe('PairingHandshake', () => {
 
   it('derives matching confirmation codes for both sides of a pairing', async () => {
     const localManager = new KeyManager()
-    const remotePublicKey = crypto.getRandomValues(new Uint8Array(91))
+    const remotePublicKey = crypto.getRandomValues(new Uint8Array(65))
 
     const handshake = new PairingHandshake(localManager)
     const localPublicKey = new Uint8Array(await localManager.publicKeyBytes())

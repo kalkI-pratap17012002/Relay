@@ -1,4 +1,5 @@
 import Foundation
+import RelayShared
 
 struct SubtitleCue: Identifiable, Codable, Sendable {
     let id: String
@@ -31,12 +32,25 @@ struct SubtitleCue: Identifiable, Codable, Sendable {
     var endTime: TimeInterval { Double(endTimeMs) / 1000.0 }
     var duration: TimeInterval { Double(durationMs) / 1000.0 }
 
+    // Wire format is the shared Protobuf SubtitleCue (binary), not JSON — every platform
+    // must use the same encoding on the data channel for cross-platform compatibility.
     func toTransportData() -> Data? {
-        try? JSONEncoder().encode(self)
+        var proto = Relay_SubtitleCue()
+        proto.startTimeMs = startTimeMs
+        proto.endTimeMs = endTimeMs
+        proto.text = text
+        proto.language = language
+        return try? proto.serializedData()
     }
 
     static func fromTransportData(_ data: Data) -> SubtitleCue? {
-        try? JSONDecoder().decode(SubtitleCue.self, from: data)
+        guard let proto = try? Relay_SubtitleCue(serializedBytes: data) else { return nil }
+        return SubtitleCue(
+            startTimeMs: proto.startTimeMs,
+            endTimeMs: proto.endTimeMs,
+            text: proto.text,
+            language: proto.language.isEmpty ? "en" : proto.language
+        )
     }
 
     static func formatTimestamp(ms: UInt64) -> String {

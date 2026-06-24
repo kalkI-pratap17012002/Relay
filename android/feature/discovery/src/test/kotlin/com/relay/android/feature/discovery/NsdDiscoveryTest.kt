@@ -107,7 +107,7 @@ class NsdDiscoveryTest {
         discovery.startDiscovery()
 
         val attributes = mapOf(
-            "deviceName" to "Remote Device".toByteArray(Charsets.UTF_8),
+            "name" to "Remote Device".toByteArray(Charsets.UTF_8),
             "platform" to "android".toByteArray(Charsets.UTF_8)
         )
         val foundInfo = fakeServiceInfo("remote-device-id", attributes)
@@ -122,7 +122,7 @@ class NsdDiscoveryTest {
     }
 
     @Test
-    fun `onServiceResolved ignores local device`() {
+    fun `onServiceResolved ignores local device by encoded name`() {
         val discoveryListenerSlot = slot<NsdManager.DiscoveryListener>()
         every {
             nsdManager.discoverServices(any<String>(), any<Int>(), capture(discoveryListenerSlot))
@@ -135,7 +135,34 @@ class NsdDiscoveryTest {
 
         discovery.startDiscovery()
 
-        val localInfo = fakeServiceInfo(deviceRegistry.localDeviceId)
+        val encodedName = NsdDiscovery.encodeServiceName(
+            deviceRegistry.localDeviceId, "android", "Local Device"
+        )
+        val localInfo = fakeServiceInfo(encodedName)
+        discoveryListenerSlot.captured.onServiceFound(localInfo)
+        resolveListenerSlot.captured.onServiceResolved(localInfo)
+
+        assertTrue(discovery.devices.value.isEmpty())
+    }
+
+    @Test
+    fun `onServiceResolved ignores local device by TXT id attribute`() {
+        val discoveryListenerSlot = slot<NsdManager.DiscoveryListener>()
+        every {
+            nsdManager.discoverServices(any<String>(), any<Int>(), capture(discoveryListenerSlot))
+        } returns Unit
+
+        val resolveListenerSlot = slot<NsdManager.ResolveListener>()
+        every {
+            nsdManager.resolveService(any<NsdServiceInfo>(), capture(resolveListenerSlot))
+        } returns Unit
+
+        discovery.startDiscovery()
+
+        val attributes = mapOf(
+            "id" to deviceRegistry.localDeviceId.toByteArray(Charsets.UTF_8)
+        )
+        val localInfo = fakeServiceInfo("plain-service-name", attributes)
         discoveryListenerSlot.captured.onServiceFound(localInfo)
         resolveListenerSlot.captured.onServiceResolved(localInfo)
 
@@ -157,7 +184,7 @@ class NsdDiscoveryTest {
         discovery.startDiscovery()
 
         val attributes = mapOf(
-            "deviceName" to "Remote Device".toByteArray(Charsets.UTF_8),
+            "name" to "Remote Device".toByteArray(Charsets.UTF_8),
             "platform" to "android".toByteArray(Charsets.UTF_8)
         )
         val foundInfo = fakeServiceInfo("remote-device-id", attributes)
@@ -199,6 +226,107 @@ class NsdDiscoveryTest {
 
         // onStopDiscoveryFailed must not itself call discoverServices again.
         verify(exactly = 1) { nsdManager.discoverServices(any<String>(), any<Int>(), any()) }
+    }
+
+    @Test
+    fun `encodeServiceName produces correct Relay pipe format`() {
+        val encoded = NsdDiscovery.encodeServiceName("abc-123", "android", "My Phone")
+        assertEquals("Relay|abc-123|android|My Phone", encoded)
+    }
+
+    @Test
+    fun `encodeServiceName replaces pipe in device name`() {
+        val encoded = NsdDiscovery.encodeServiceName("abc-123", "ios", "My|Device")
+        assertEquals("Relay|abc-123|ios|My-Device", encoded)
+    }
+
+    @Test
+    fun `decodeServiceName parses all platforms`() {
+        val ios = NsdDiscovery.decodeServiceName("Relay|id1|ios|iPhone")
+        assertEquals("id1", ios?.deviceId)
+        assertEquals(relay.Relay.Platform.PLATFORM_IOS, ios?.platform)
+        assertEquals("iPhone", ios?.deviceName)
+
+        val mac = NsdDiscovery.decodeServiceName("Relay|id2|macos|MacBook")
+        assertEquals(relay.Relay.Platform.PLATFORM_MACOS, mac?.platform)
+
+        val web = NsdDiscovery.decodeServiceName("Relay|id3|web|Browser")
+        assertEquals(relay.Relay.Platform.PLATFORM_WEB, web?.platform)
+    }
+
+    @Test
+    fun `decodeServiceName returns null for non-Relay names`() {
+        assertEquals(null, NsdDiscovery.decodeServiceName("some-device-id"))
+        assertEquals(null, NsdDiscovery.decodeServiceName("NotRelay|id|ios|name"))
+        assertEquals(null, NsdDiscovery.decodeServiceName("Relay|only-two-parts"))
+    }
+
+    @Test
+    fun `onServiceResolved parses iOS encoded service name`() {
+        val discoveryListenerSlot = slot<NsdManager.DiscoveryListener>()
+        every {
+            nsdManager.discoverServices(any<String>(), any<Int>(), capture(discoveryListenerSlot))
+        } returns Unit
+
+        val resolveListenerSlot = slot<NsdManager.ResolveListener>()
+        every {
+            nsdManager.resolveService(any<NsdServiceInfo>(), capture(resolveListenerSlot))
+        } returns Unit
+
+        discovery.startDiscovery()
+
+        val iosEncodedName = "Relay|ios-device-uuid|ios|My iPhone"
+        val attributes = mapOf(
+            "version" to "1.0.0".toByteArray(Charsets.UTF_8),
+            "caps" to "transfer,cast_send,subtitles".toByteArray(Charsets.UTF_8)
+        )
+        val foundInfo = fakeServiceInfo(iosEncodedName, attributes)
+        discoveryListenerSlot.captured.onServiceFound(foundInfo)
+        resolveListenerSlot.captured.onServiceResolved(foundInfo)
+
+        val devices = discovery.devices.value
+        assertEquals(1, devices.size)
+        assertEquals("ios-device-uuid", devices[0].deviceId)
+        assertEquals("My iPhone", devices[0].deviceName)
+        assertEquals(relay.Relay.Platform.PLATFORM_IOS, devices[0].platform)
+        assertEquals("1.0.0", devices[0].protocolVersion)
+        assertTrue(devices[0].capabilities.contains(relay.Relay.DeviceCapability.CAPABILITY_TRANSFER))
+        assertTrue(devices[0].capabilities.contains(relay.Relay.DeviceCapability.CAPABILITY_CAST_SEND))
+        assertTrue(devices[0].capabilities.contains(relay.Relay.DeviceCapability.CAPABILITY_SUBTITLES))
+    }
+
+    @Test
+    fun `onServiceResolved parses capabilities from TXT record`() {
+        val discoveryListenerSlot = slot<NsdManager.DiscoveryListener>()
+        every {
+            nsdManager.discoverServices(any<String>(), any<Int>(), capture(discoveryListenerSlot))
+        } returns Unit
+
+        val resolveListenerSlot = slot<NsdManager.ResolveListener>()
+        every {
+            nsdManager.resolveService(any<NsdServiceInfo>(), capture(resolveListenerSlot))
+        } returns Unit
+
+        discovery.startDiscovery()
+
+        val attributes = mapOf(
+            "id" to "remote-id".toByteArray(Charsets.UTF_8),
+            "name" to "Remote".toByteArray(Charsets.UTF_8),
+            "platform" to "macos".toByteArray(Charsets.UTF_8),
+            "version" to "1.0.0".toByteArray(Charsets.UTF_8),
+            "caps" to "transfer,cast_receive".toByteArray(Charsets.UTF_8)
+        )
+        val foundInfo = fakeServiceInfo("plain-name", attributes)
+        discoveryListenerSlot.captured.onServiceFound(foundInfo)
+        resolveListenerSlot.captured.onServiceResolved(foundInfo)
+
+        val devices = discovery.devices.value
+        assertEquals(1, devices.size)
+        assertEquals("remote-id", devices[0].deviceId)
+        assertEquals(relay.Relay.Platform.PLATFORM_MACOS, devices[0].platform)
+        assertEquals(2, devices[0].capabilities.size)
+        assertTrue(devices[0].capabilities.contains(relay.Relay.DeviceCapability.CAPABILITY_TRANSFER))
+        assertTrue(devices[0].capabilities.contains(relay.Relay.DeviceCapability.CAPABILITY_CAST_RECEIVE))
     }
 
     companion object {

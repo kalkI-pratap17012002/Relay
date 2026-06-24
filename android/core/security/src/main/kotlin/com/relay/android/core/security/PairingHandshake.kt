@@ -44,10 +44,13 @@ class PairingHandshake @Inject constructor(
         digest.update(second)
         val hash = digest.digest()
 
-        val first3Bytes = ((hash[0].toInt() and 0xFF) shl 16) or
-            ((hash[1].toInt() and 0xFF) shl 8) or
-            (hash[2].toInt() and 0xFF)
-        val code = kotlin.math.abs(first3Bytes) % 1_000_000
+        // Must match the Apple-side derivation exactly (4 bytes, big-endian) or pairing codes
+        // shown on the two devices will never agree. See /protocol/SPEC.md.
+        val first4Bytes = ((hash[0].toLong() and 0xFF) shl 24) or
+            ((hash[1].toLong() and 0xFF) shl 16) or
+            ((hash[2].toLong() and 0xFF) shl 8) or
+            (hash[3].toLong() and 0xFF)
+        val code = first4Bytes % 1_000_000
         return code.toString().padStart(6, '0')
     }
 }

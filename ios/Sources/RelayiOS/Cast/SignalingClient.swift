@@ -141,43 +141,37 @@ public final class SignalingClient: @unchecked Sendable {
         flushMessageQueue()
     }
 
+    // Signaling messages are sent as binary Protobuf (Relay_SignalingMessage), matching the
+    // Android implementation — a JSON-encoded frame here would not interoperate.
     private func doSend(_ message: SignalingMessage, on ws: URLSessionWebSocketTask) {
-        var payloadDict: [String: Any] = [:]
+        var proto = Relay_SignalingMessage()
+        proto.fromDeviceID = message.fromDeviceId
+        proto.toDeviceID = message.toDeviceId
+
         switch message.payload {
         case .sdpOffer(let sdp):
-            payloadDict["type"] = "sdp_offer"
-            payloadDict["sdp"] = sdp
+            proto.sdp = Relay_SDPMessage.with { $0.type = "offer"; $0.sdp = sdp }
         case .sdpAnswer(let sdp):
-            payloadDict["type"] = "sdp_answer"
-            payloadDict["sdp"] = sdp
+            proto.sdp = Relay_SDPMessage.with { $0.type = "answer"; $0.sdp = sdp }
         case .iceCandidate(let candidate, let sdpMid, let sdpMLineIndex):
-            payloadDict["type"] = "ice_candidate"
-            payloadDict["candidate"] = candidate
-            if let mid = sdpMid { payloadDict["sdpMid"] = mid }
-            payloadDict["sdpMLineIndex"] = sdpMLineIndex
+            proto.ice = Relay_ICECandidate.with {
+                $0.candidate = candidate
+                $0.sdpMid = sdpMid ?? ""
+                $0.sdpMlineIndex = sdpMLineIndex
+            }
         case .castRequest(let sessionId):
-            payloadDict["type"] = "cast_request"
-            payloadDict["sessionId"] = sessionId
+            proto.castRequest = Relay_CastRequest.with { $0.sessionID = sessionId }
         case .castAccept(let sessionId):
-            payloadDict["type"] = "cast_accept"
-            payloadDict["sessionId"] = sessionId
+            proto.castAccept = Relay_CastAccept.with { $0.sessionID = sessionId }
         case .castReject(let sessionId):
-            payloadDict["type"] = "cast_reject"
-            payloadDict["sessionId"] = sessionId
+            proto.castReject = Relay_CastReject.with { $0.sessionID = sessionId }
         case .castEnd(let sessionId):
-            payloadDict["type"] = "cast_end"
-            payloadDict["sessionId"] = sessionId
+            proto.castEnd = Relay_CastEnd.with { $0.sessionID = sessionId }
         case .hangup:
-            payloadDict["type"] = "hangup"
+            proto.hangup = Relay_Hangup()
         }
 
-        let json: [String: Any] = [
-            "fromDeviceId": message.fromDeviceId,
-            "toDeviceId": message.toDeviceId,
-            "payload": payloadDict,
-        ]
-
-        guard let data = try? JSONSerialization.data(withJSONObject: json) else { return }
+        guard let data = try? proto.serializedData() else { return }
         ws.send(.data(data)) { [weak self] error in
             if let error {
                 self?.handleError(error)
@@ -206,44 +200,29 @@ public final class SignalingClient: @unchecked Sendable {
         @unknown default: return
         }
 
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let fromDeviceId = json["fromDeviceId"] as? String,
-              let toDeviceId = json["toDeviceId"] as? String,
-              let payloadDict = json["payload"] as? [String: Any],
-              let typeStr = payloadDict["type"] as? String else { return }
+        guard let proto = try? Relay_SignalingMessage(serializedBytes: data) else { return }
 
         let payload: SignalingPayload
-        switch typeStr {
-        case "sdp_offer":
-            guard let sdp = payloadDict["sdp"] as? String else { return }
-            payload = .sdpOffer(sdp: sdp)
-        case "sdp_answer":
-            guard let sdp = payloadDict["sdp"] as? String else { return }
-            payload = .sdpAnswer(sdp: sdp)
-        case "ice_candidate":
-            guard let candidate = payloadDict["candidate"] as? String else { return }
-            let sdpMid = payloadDict["sdpMid"] as? String
-            let sdpMLineIndex = (payloadDict["sdpMLineIndex"] as? NSNumber)?.int32Value ?? 0
-            payload = .iceCandidate(candidate: candidate, sdpMid: sdpMid, sdpMLineIndex: sdpMLineIndex)
-        case "cast_request":
-            guard let sessionId = payloadDict["sessionId"] as? String else { return }
-            payload = .castRequest(sessionId: sessionId)
-        case "cast_accept":
-            guard let sessionId = payloadDict["sessionId"] as? String else { return }
-            payload = .castAccept(sessionId: sessionId)
-        case "cast_reject":
-            guard let sessionId = payloadDict["sessionId"] as? String else { return }
-            payload = .castReject(sessionId: sessionId)
-        case "cast_end":
-            guard let sessionId = payloadDict["sessionId"] as? String else { return }
-            payload = .castEnd(sessionId: sessionId)
-        case "hangup":
+        switch proto.payload {
+        case .sdp(let sdpMessage):
+            payload = sdpMessage.type == "answer" ? .sdpAnswer(sdp: sdpMessage.sdp) : .sdpOffer(sdp: sdpMessage.sdp)
+        case .ice(let ice):
+            payload = .iceCandidate(candidate: ice.candidate, sdpMid: ice.sdpMid.isEmpty ? nil : ice.sdpMid, sdpMLineIndex: ice.sdpMlineIndex)
+        case .castRequest(let request):
+            payload = .castRequest(sessionId: request.sessionID)
+        case .castAccept(let accept):
+            payload = .castAccept(sessionId: accept.sessionID)
+        case .castReject(let reject):
+            payload = .castReject(sessionId: reject.sessionID)
+        case .castEnd(let end):
+            payload = .castEnd(sessionId: end.sessionID)
+        case .hangup:
             payload = .hangup
-        default:
+        case .none:
             return
         }
 
-        let message = SignalingMessage(fromDeviceId: fromDeviceId, toDeviceId: toDeviceId, payload: payload)
+        let message = SignalingMessage(fromDeviceId: proto.fromDeviceID, toDeviceId: proto.toDeviceID, payload: payload)
         delegate?.signalingClient(self, didReceiveMessage: message)
         onMessageReceived?(message)
     }

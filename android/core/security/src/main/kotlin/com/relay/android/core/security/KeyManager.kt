@@ -9,6 +9,7 @@ import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.PublicKey
 import java.security.Signature
+import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -52,9 +53,24 @@ class KeyManager @Inject constructor() {
         return result
     }
 
+    /**
+     * Returns the raw uncompressed EC point (04 || x || y, 65 bytes for P-256).
+     * This format matches iOS/macOS CryptoKit's x963Representation and Web
+     * SubtleCrypto's 'raw' export, so confirmation codes derived from these
+     * bytes agree across all platforms.
+     */
     fun publicKeyBytes(): ByteArray {
         val (publicKey, _) = getOrCreateKeyPair()
-        return publicKey.encoded
+        val ecKey = publicKey as ECPublicKey
+        val x = ecKey.w.affineX.toByteArray()
+        val y = ecKey.w.affineY.toByteArray()
+        val raw = ByteArray(65)
+        raw[0] = 0x04
+        val xTrimmed = if (x.size > 32 && x[0] == 0.toByte()) x.copyOfRange(1, x.size) else x
+        val yTrimmed = if (y.size > 32 && y[0] == 0.toByte()) y.copyOfRange(1, y.size) else y
+        System.arraycopy(xTrimmed, 0, raw, 1 + (32 - xTrimmed.size), xTrimmed.size)
+        System.arraycopy(yTrimmed, 0, raw, 33 + (32 - yTrimmed.size), yTrimmed.size)
+        return raw
     }
 
     fun sign(data: ByteArray): ByteArray {

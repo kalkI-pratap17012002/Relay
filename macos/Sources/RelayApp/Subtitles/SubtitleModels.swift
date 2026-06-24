@@ -71,23 +71,3 @@ struct SubtitleSettings: Codable, Sendable {
         return settings
     }
 }
-
-// TransportSubtitleCue — wire format adapter for cross-platform compatibility
-// Both iOS and macOS use this structure for network transport
-struct TransportSubtitleCue: Codable, Sendable {
-    let startTimeMs: UInt64
-    let endTimeMs: UInt64
-    let text: String
-    let language: String
-
-    init(from cue: SubtitleCue) {
-        self.startTimeMs = cue.startTimeMs
-        self.endTimeMs = cue.endTimeMs
-        self.text = cue.text
-        self.language = cue.language
-    }
-
-    func toSubtitleCue() -> SubtitleCue {
-        SubtitleCue(startTimeMs: startTimeMs, endTimeMs: endTimeMs, text: text, language: language)
-    }
-}

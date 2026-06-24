@@ -83,6 +83,11 @@ message SignalingMessage {
   oneof payload {
     SDPMessage sdp = 3;
     ICECandidate ice = 4;
+    CastRequest cast_request = 5;
+    CastAccept cast_accept = 6;
+    CastReject cast_reject = 7;
+    CastEnd cast_end = 8;
+    Hangup hangup = 9;
   }
 }
 
@@ -95,6 +100,27 @@ message ICECandidate {
   string candidate = 1;
   string sdp_mid = 2;
   int32 sdp_mline_index = 3;
+}
+
+// Cast invitation/lifecycle control messages, exchanged before/after the
+// SDP/ICE handshake to let the receiving device accept or reject a cast.
+message CastRequest {
+  string session_id = 1;
+}
+
+message CastAccept {
+  string session_id = 1;
+}
+
+message CastReject {
+  string session_id = 1;
+}
+
+message CastEnd {
+  string session_id = 1;
+}
+
+message Hangup {
 }
 
 // Subtitle cue messages (sent over WebRTC data channel)

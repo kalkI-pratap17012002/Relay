@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import RelayShared
 
 enum SignalingState: String, Sendable {
     case disconnected
@@ -9,13 +10,13 @@ enum SignalingState: String, Sendable {
     case failed
 }
 
-struct SignalingMessage: Codable, Sendable {
+struct SignalingMessage: Sendable {
     let fromDeviceId: String
     let toDeviceId: String
     let payload: SignalingPayload
 }
 
-enum SignalingPayload: Codable, Sendable {
+enum SignalingPayload: Sendable {
     case sdpOffer(sdp: String)
     case sdpAnswer(sdp: String)
     case iceCandidate(candidate: String, sdpMid: String?, sdpMLineIndex: Int32)
@@ -24,69 +25,63 @@ enum SignalingPayload: Codable, Sendable {
     case castReject(sessionId: String)
     case castEnd(sessionId: String)
     case hangup
+}
 
-    private enum CodingKeys: String, CodingKey {
-        case type, sdp, candidate, sdpMid, sdpMLineIndex, sessionId
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        switch self {
+// Wire format is the shared Protobuf SignalingMessage (binary), not JSON — every platform must
+// use the same encoding on the signaling WebSocket for cross-platform compatibility.
+extension SignalingMessage {
+    func toProto() -> Relay_SignalingMessage {
+        var proto = Relay_SignalingMessage()
+        proto.fromDeviceID = fromDeviceId
+        proto.toDeviceID = toDeviceId
+        switch payload {
         case .sdpOffer(let sdp):
-            try container.encode("sdp_offer", forKey: .type)
-            try container.encode(sdp, forKey: .sdp)
+            proto.sdp = Relay_SDPMessage.with { $0.type = "offer"; $0.sdp = sdp }
         case .sdpAnswer(let sdp):
-            try container.encode("sdp_answer", forKey: .type)
-            try container.encode(sdp, forKey: .sdp)
+            proto.sdp = Relay_SDPMessage.with { $0.type = "answer"; $0.sdp = sdp }
         case .iceCandidate(let candidate, let sdpMid, let sdpMLineIndex):
-            try container.encode("ice_candidate", forKey: .type)
-            try container.encode(candidate, forKey: .candidate)
-            try container.encodeIfPresent(sdpMid, forKey: .sdpMid)
-            try container.encode(sdpMLineIndex, forKey: .sdpMLineIndex)
+            proto.ice = Relay_ICECandidate.with {
+                $0.candidate = candidate
+                $0.sdpMid = sdpMid ?? ""
+                $0.sdpMlineIndex = sdpMLineIndex
+            }
         case .castRequest(let sessionId):
-            try container.encode("cast_request", forKey: .type)
-            try container.encode(sessionId, forKey: .sessionId)
+            proto.castRequest = Relay_CastRequest.with { $0.sessionID = sessionId }
         case .castAccept(let sessionId):
-            try container.encode("cast_accept", forKey: .type)
-            try container.encode(sessionId, forKey: .sessionId)
+            proto.castAccept = Relay_CastAccept.with { $0.sessionID = sessionId }
         case .castReject(let sessionId):
-            try container.encode("cast_reject", forKey: .type)
-            try container.encode(sessionId, forKey: .sessionId)
+            proto.castReject = Relay_CastReject.with { $0.sessionID = sessionId }
         case .castEnd(let sessionId):
-            try container.encode("cast_end", forKey: .type)
-            try container.encode(sessionId, forKey: .sessionId)
+            proto.castEnd = Relay_CastEnd.with { $0.sessionID = sessionId }
         case .hangup:
-            try container.encode("hangup", forKey: .type)
+            proto.hangup = Relay_Hangup()
         }
+        return proto
     }
 
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let type = try container.decode(String.self, forKey: .type)
-        switch type {
-        case "sdp_offer":
-            self = .sdpOffer(sdp: try container.decode(String.self, forKey: .sdp))
-        case "sdp_answer":
-            self = .sdpAnswer(sdp: try container.decode(String.self, forKey: .sdp))
-        case "ice_candidate":
-            self = .iceCandidate(
-                candidate: try container.decode(String.self, forKey: .candidate),
-                sdpMid: try container.decodeIfPresent(String.self, forKey: .sdpMid),
-                sdpMLineIndex: try container.decode(Int32.self, forKey: .sdpMLineIndex)
-            )
-        case "cast_request":
-            self = .castRequest(sessionId: try container.decode(String.self, forKey: .sessionId))
-        case "cast_accept":
-            self = .castAccept(sessionId: try container.decode(String.self, forKey: .sessionId))
-        case "cast_reject":
-            self = .castReject(sessionId: try container.decode(String.self, forKey: .sessionId))
-        case "cast_end":
-            self = .castEnd(sessionId: try container.decode(String.self, forKey: .sessionId))
-        case "hangup":
-            self = .hangup
-        default:
-            throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "Unknown type: \(type)")
+    init?(proto: Relay_SignalingMessage) {
+        let payload: SignalingPayload
+        switch proto.payload {
+        case .sdp(let sdpMessage):
+            payload = sdpMessage.type == "answer" ? .sdpAnswer(sdp: sdpMessage.sdp) : .sdpOffer(sdp: sdpMessage.sdp)
+        case .ice(let ice):
+            payload = .iceCandidate(candidate: ice.candidate, sdpMid: ice.sdpMid.isEmpty ? nil : ice.sdpMid, sdpMLineIndex: ice.sdpMlineIndex)
+        case .castRequest(let request):
+            payload = .castRequest(sessionId: request.sessionID)
+        case .castAccept(let accept):
+            payload = .castAccept(sessionId: accept.sessionID)
+        case .castReject(let reject):
+            payload = .castReject(sessionId: reject.sessionID)
+        case .castEnd(let end):
+            payload = .castEnd(sessionId: end.sessionID)
+        case .hangup:
+            payload = .hangup
+        case .none:
+            return nil
         }
+        self.fromDeviceId = proto.fromDeviceID
+        self.toDeviceId = proto.toDeviceID
+        self.payload = payload
     }
 }
 
@@ -101,8 +96,6 @@ final class SignalingClient: ObservableObject {
 
     private var webSocketTask: URLSessionWebSocketTask?
     private let localDeviceId: String
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
     private var reconnectAttempts = 0
     private let maxReconnectAttempts = 5
     private var reconnectTimer: Timer?
@@ -147,10 +140,9 @@ final class SignalingClient: ObservableObject {
             payload: payload
         )
 
-        guard let data = try? encoder.encode(message),
-              let text = String(data: data, encoding: .utf8) else { return }
+        guard let data = try? message.toProto().serializedData() else { return }
 
-        webSocketTask?.send(.string(text)) { [weak self] error in
+        webSocketTask?.send(.data(data)) { [weak self] error in
             if let error = error {
                 Task { @MainActor in
                     self?.handleConnectionError(error)
@@ -220,7 +212,8 @@ final class SignalingClient: ObservableObject {
             return
         }
 
-        guard let signalingMessage = try? decoder.decode(SignalingMessage.self, from: data) else { return }
+        guard let proto = try? Relay_SignalingMessage(serializedBytes: data),
+              let signalingMessage = SignalingMessage(proto: proto) else { return }
         delegate?.signalingClient(self, didReceiveMessage: signalingMessage)
     }
 

@@ -1,5 +1,6 @@
 import { TransferAck, TransferChunk, TransferManifest, TransferResumeRequest } from '../proto/relay'
 import { hashChunk, hashFile } from './chunk-hasher'
+import { CHUNK_SIZE } from '../constants'
 
 export interface Channel {
   send(data: Uint8Array): void
@@ -52,7 +53,7 @@ export async function sendFile(
   transferId: string,
   options: SendOptions = {}
 ): Promise<void> {
-  const chunkSize = options.chunkSize ?? 1_048_576
+  const chunkSize = options.chunkSize ?? CHUNK_SIZE
   const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize))
 
   let resumeFromChunk = 0

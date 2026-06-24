@@ -9,6 +9,7 @@ data class DiscoveredDevice(
     val host: String,
     val port: Int,
     val capabilities: List<relay.Relay.DeviceCapability> = emptyList(),
+    val protocolVersion: String = "1.0.0",
     val status: ConnectionStatus = ConnectionStatus.AVAILABLE
 )
 

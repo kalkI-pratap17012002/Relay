@@ -58,8 +58,8 @@ Relay is a zero-cloud, local-network-only system that lets you:
 4. Stand up the signaling server skeleton (`/signaling`) — this is shared infrastructure, not platform-specific.
 
 **Deliverables:**
-- `/protocol/relay.proto` (or equivalent schema files)
-- `/protocol/SPEC.md` — human-readable protocol documentation
+- `/common/protocol/relay.proto` (or equivalent schema files)
+- `/common/protocol/SPEC.md` — human-readable protocol documentation
 - `/signaling/main.go` (or Node) — skeleton server with mDNS self-announcement
 - Repo scaffolding for all four app directories with placeholder "hello world" builds
 
@@ -105,7 +105,7 @@ Relay is a zero-cloud, local-network-only system that lets you:
 4. Build the transfer UI on each platform: drag-and-drop or share-sheet integration (native share extensions on Apple/Android, drag-and-drop + file picker on web), progress bar, transfer history.
 
 **Deliverables:**
-- `/protocol/transfer.proto` additions for resume offsets
+- `/common/protocol/transfer.proto` additions for resume offsets
 - Platform-specific transfer implementations (`TransferManager.swift`, `TransferManager.kt`, `transfer-client.ts`)
 - A test harness that simulates network interruption mid-transfer
 
@@ -833,7 +833,7 @@ Each app below has its own self-contained 10-phase build plan. These phases map 
 
 **Tasks:**
 1. Create the Android project using Kotlin + Jetpack Compose, targeting API 29+ (Android 10 — minimum for stable `MediaProjection` behavior post-background-restrictions).
-2. Configure Gradle with Protobuf plugin to generate Kotlin types from the shared `/protocol/*.proto` files.
+2. Configure Gradle with Protobuf plugin to generate Kotlin types from the shared `/common/protocol/*.proto` files.
 3. Set up the project structure: feature modules for discovery, transfer, capture, cast, and subtitles.
 4. Add dependency injection (Hilt/Dagger or Koin) and coroutine-based architecture for async operations.
 5. Add a command-line build script (`./gradlew assembleDebug`) for CI and Claude Code verification.

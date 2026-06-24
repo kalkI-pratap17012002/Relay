@@ -10,8 +10,6 @@ final class CueTransport: ObservableObject {
     @Published private(set) var cuesReceived: UInt64 = 0
 
     private let webRTCClient: WebRTCClient
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
     private var cueDisplayTimer: Timer?
     private var pendingCues: [SubtitleCue] = []
     private var playbackStartTime: Date?
@@ -25,7 +23,7 @@ final class CueTransport: ObservableObject {
     // MARK: - Sending
 
     func sendCue(_ cue: SubtitleCue) {
-        guard let data = try? encoder.encode(cue) else { return }
+        guard let data = cue.toTransportData() else { return }
         webRTCClient.sendDataChannelMessage(data)
         cuesSent += 1
         isSending = true
@@ -59,7 +57,7 @@ final class CueTransport: ObservableObject {
     // MARK: - Receiving
 
     func handleReceivedData(_ data: Data) {
-        guard let cue = try? decoder.decode(SubtitleCue.self, from: data) else { return }
+        guard let cue = SubtitleCue.fromTransportData(data) else { return }
         cuesReceived += 1
         isReceiving = true
 

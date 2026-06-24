@@ -15,6 +15,10 @@ import javax.inject.Singleton
 private const val SERVICE_TYPE = "_relay._tcp."
 private const val TAG = "NsdDiscovery"
 private const val RETRY_DELAY_MS = 2000L
+private const val PROTOCOL_VERSION = "1.0.0"
+private const val DEFAULT_CAPS = "transfer,cast_send,cast_receive,subtitles"
+private const val SERVICE_NAME_PREFIX = "Relay"
+private const val SERVICE_NAME_SEPARATOR = "|"
 
 @Singleton
 class NsdDiscovery @Inject constructor(
@@ -34,12 +38,18 @@ class NsdDiscovery @Inject constructor(
         if (registrationListener != null) return
 
         val serviceInfo = NsdServiceInfo().apply {
-            serviceName = deviceRegistry.localDeviceId
+            serviceName = encodeServiceName(
+                deviceRegistry.localDeviceId,
+                "android",
+                deviceRegistry.localDeviceName
+            )
             serviceType = SERVICE_TYPE
             setPort(port)
-            setAttribute("deviceName", deviceRegistry.localDeviceName)
+            setAttribute("id", deviceRegistry.localDeviceId)
+            setAttribute("name", deviceRegistry.localDeviceName)
             setAttribute("platform", "android")
-            setAttribute("protocolVersion", "1.0")
+            setAttribute("version", PROTOCOL_VERSION)
+            setAttribute("caps", DEFAULT_CAPS)
         }
 
         val listener = object : NsdManager.RegistrationListener {
@@ -94,7 +104,9 @@ class NsdDiscovery @Inject constructor(
 
             override fun onServiceLost(info: NsdServiceInfo) {
                 Log.d(TAG, "Service lost: ${info.serviceName}")
-                deviceMap.remove(info.serviceName)
+                val parsed = decodeServiceName(info.serviceName)
+                val key = parsed?.deviceId ?: info.serviceName
+                deviceMap.remove(key)
                 _devices.value = deviceMap.values.sortedBy { it.deviceName }
             }
 
@@ -159,24 +171,30 @@ class NsdDiscovery @Inject constructor(
             }
 
             override fun onServiceResolved(info: NsdServiceInfo) {
-                val deviceId = info.serviceName
-                if (deviceId == deviceRegistry.localDeviceId) {
-                    // Skip our own advertised service.
-                    return
-                }
-
                 val attributes = info.attributes
-                val deviceName = attributes["deviceName"]?.toString(Charsets.UTF_8)
+                val parsed = decodeServiceName(info.serviceName)
+
+                val deviceId = parsed?.deviceId
+                    ?: attributes["id"]?.toString(Charsets.UTF_8)
+                    ?: info.serviceName
+                if (deviceId == deviceRegistry.localDeviceId) return
+
+                val deviceName = parsed?.deviceName
+                    ?: attributes["name"]?.toString(Charsets.UTF_8)
                     ?: deviceId
-                val platformStr = attributes["platform"]?.toString(Charsets.UTF_8)
-                val platform = platformFromString(platformStr)
+                val platform = parsed?.platform
+                    ?: platformFromString(attributes["platform"]?.toString(Charsets.UTF_8))
+                val version = attributes["version"]?.toString(Charsets.UTF_8) ?: PROTOCOL_VERSION
+                val capabilities = parseCaps(attributes["caps"]?.toString(Charsets.UTF_8))
 
                 val device = DiscoveredDevice(
                     deviceId = deviceId,
                     deviceName = deviceName,
                     platform = platform,
                     host = info.host?.hostAddress ?: "",
-                    port = info.port
+                    port = info.port,
+                    capabilities = capabilities,
+                    protocolVersion = version
                 )
                 deviceMap[deviceId] = device
                 _devices.value = deviceMap.values.sortedBy { it.deviceName }
@@ -191,5 +209,48 @@ class NsdDiscovery @Inject constructor(
         "ios" -> relay.Relay.Platform.PLATFORM_IOS
         "web" -> relay.Relay.Platform.PLATFORM_WEB
         else -> relay.Relay.Platform.PLATFORM_UNKNOWN
+    }
+
+    private fun parseCaps(capsStr: String?): List<relay.Relay.DeviceCapability> {
+        if (capsStr.isNullOrBlank()) return emptyList()
+        return capsStr.split(",").mapNotNull { cap ->
+            when (cap.trim()) {
+                "transfer" -> relay.Relay.DeviceCapability.CAPABILITY_TRANSFER
+                "cast_send" -> relay.Relay.DeviceCapability.CAPABILITY_CAST_SEND
+                "cast_receive" -> relay.Relay.DeviceCapability.CAPABILITY_CAST_RECEIVE
+                "subtitles" -> relay.Relay.DeviceCapability.CAPABILITY_SUBTITLES
+                else -> null
+            }
+        }
+    }
+
+    companion object {
+        fun encodeServiceName(deviceId: String, platform: String, deviceName: String): String {
+            val safeName = deviceName.replace(SERVICE_NAME_SEPARATOR, "-")
+            return "$SERVICE_NAME_PREFIX$SERVICE_NAME_SEPARATOR$deviceId$SERVICE_NAME_SEPARATOR$platform$SERVICE_NAME_SEPARATOR$safeName"
+        }
+
+        data class DecodedServiceName(
+            val deviceId: String,
+            val platform: relay.Relay.Platform,
+            val deviceName: String
+        )
+
+        fun decodeServiceName(serviceName: String): DecodedServiceName? {
+            val parts = serviceName.split(SERVICE_NAME_SEPARATOR, limit = 4)
+            if (parts.size != 4 || parts[0] != SERVICE_NAME_PREFIX) return null
+            val platform = when (parts[2]) {
+                "android" -> relay.Relay.Platform.PLATFORM_ANDROID
+                "macos" -> relay.Relay.Platform.PLATFORM_MACOS
+                "ios" -> relay.Relay.Platform.PLATFORM_IOS
+                "web" -> relay.Relay.Platform.PLATFORM_WEB
+                else -> relay.Relay.Platform.PLATFORM_UNKNOWN
+            }
+            return DecodedServiceName(
+                deviceId = parts[1],
+                platform = platform,
+                deviceName = parts[3]
+            )
+        }
     }
 }

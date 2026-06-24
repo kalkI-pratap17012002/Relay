@@ -1,4 +1,5 @@
 import Foundation
+import RelayShared
 
 public final class CueTransport: @unchecked Sendable {
     public private(set) var isSending: Bool = false
@@ -11,7 +12,7 @@ public final class CueTransport: @unchecked Sendable {
     private let sendFunction: (Data, String) -> Bool
     private let channelName: String
 
-    public init(channelName: String = "subtitles", sendFunction: @escaping (Data, String) -> Bool) {
+    public init(channelName: String = RelayConstants.subtitleDataChannelLabel, sendFunction: @escaping (Data, String) -> Bool) {
         self.channelName = channelName
         self.sendFunction = sendFunction
     }

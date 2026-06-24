@@ -7,14 +7,14 @@ cd "$SCRIPT_DIR"
 case "${1:-build}" in
     build)
         echo "==> Building RelayShared..."
-        swift build --package-path ../shared/RelayShared
+        swift build --package-path ../common/shared/RelayShared
         echo "==> Building RelayApp..."
         swift build
         echo "==> Build succeeded."
         ;;
     test)
         echo "==> Testing RelayShared..."
-        swift test --package-path ../shared/RelayShared
+        swift test --package-path ../common/shared/RelayShared
         echo "==> Testing RelayApp..."
         swift test
         echo "==> All tests passed."
@@ -22,7 +22,7 @@ case "${1:-build}" in
     clean)
         echo "==> Cleaning..."
         swift package clean
-        swift package --package-path ../shared/RelayShared clean
+        swift package --package-path ../common/shared/RelayShared clean
         echo "==> Clean complete."
         ;;
     run)

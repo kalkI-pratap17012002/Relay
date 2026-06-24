@@ -19,8 +19,10 @@ describe('KeyManager', () => {
 
     const pair2 = await manager.getOrCreateKeyPair()
     const bytes1 = new Uint8Array(await manager.publicKeyBytes())
-    const bytes2 = new Uint8Array(await crypto.subtle.exportKey('spki', pair2.publicKey))
+    const bytes2 = new Uint8Array(await crypto.subtle.exportKey('raw', pair2.publicKey))
     expect(bytes1).toEqual(bytes2)
+    expect(bytes1[0]).toBe(0x04) // uncompressed EC point prefix
+    expect(bytes1.length).toBe(65) // P-256 raw key: 1 prefix + 32 x + 32 y
   })
 
   it('persists the keypair across a new KeyManager instance (same IndexedDB)', async () => {

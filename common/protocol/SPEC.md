@@ -46,11 +46,17 @@ Relay is a zero-cloud, local-network-only protocol for device discovery, file tr
 
 - **Transport:** WebRTC peer connection
 - **Video codec:** H.264 (hardware-encoded on all native platforms)
-- **Signaling:** SDP offer/answer and ICE candidates exchanged via the local signaling server
+- **Signaling:** `SignalingMessage` Protobuf messages exchanged over the local signaling server's
+  WebSocket as **binary frames** (not JSON text) — `SDPMessage`/`ICECandidate` for the handshake,
+  plus `CastRequest`/`CastAccept`/`CastReject`/`CastEnd`/`Hangup` for cast invitation lifecycle.
+  Every platform must send/parse `SignalingMessage.toByteArray()`/`parseFrom()` (or the
+  swift-protobuf equivalent) — a platform that sends JSON text on this channel is not
+  spec-compliant and will not interoperate.
 - **Adaptive bitrate:** WebRTC's built-in congestion control, supplemented by explicit bitrate requests from the receiver
 
 ## Subtitles
 
 - **Transport:** WebRTC data channel alongside the video track
-- **Format:** `SubtitleCue` messages with start/end timestamps relative to the cast session clock
+- **Format:** `SubtitleCue` Protobuf messages (binary, via `toByteArray()`/`parseFrom()`), not
+  JSON — with start/end timestamps relative to the cast session clock
 - **Sources:** Live on-device speech-to-text, or pre-loaded SRT/VTT files

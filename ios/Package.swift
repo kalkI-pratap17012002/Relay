@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "RelayiOS", targets: ["RelayiOS"]),
     ],
     dependencies: [
-        .package(path: "../shared/RelayShared"),
+        .package(path: "../common/shared/RelayShared"),
     ],
     targets: [
         .target(

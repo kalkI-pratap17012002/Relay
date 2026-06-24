@@ -75,9 +75,10 @@ export class KeyManager {
 
   async publicKeyBytes(): Promise<ArrayBuffer> {
     const { publicKey } = await this.getOrCreateKeyPair()
-    // SPKI (X.509 SubjectPublicKeyInfo DER) matches Android's PublicKey.encoded format,
-    // so confirmation codes derived from these bytes agree across platforms.
-    return crypto.subtle.exportKey('spki', publicKey)
+    // Raw uncompressed EC point (04 || x || y, 65 bytes for P-256) matches
+    // iOS/macOS CryptoKit's x963Representation and Android's raw EC export,
+    // so confirmation codes derived from these bytes agree across all platforms.
+    return crypto.subtle.exportKey('raw', publicKey)
   }
 
   async sign(data: BufferSource): Promise<ArrayBuffer> {
