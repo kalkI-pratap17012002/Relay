@@ -37,4 +37,6 @@ protobuf {
 
 dependencies {
     api(libs.protobuf.kotlin.lite)
+
+    testImplementation(libs.junit)
 }
